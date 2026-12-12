@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Manual extends Model
@@ -18,6 +20,15 @@ class Manual extends Model
         'lock_version' => 'integer', 'process_started_on' => 'date',
         'research_started_on' => 'date', 'published_on' => 'date',
     ];
+
+    public function scopeMatchingFilters(Builder $query, Request $request): Builder
+    {
+        return $query->when($request->filled('q'), fn ($q) => $q->where('manual_name', 'like', '%'.$request->string('q').'%'))
+            ->when($request->filled('map'), fn ($q) => $q->whereHas('manualType', fn ($type) => $type->where('doctrinal_map_id', $request->integer('map'))))
+            ->when($request->filled('type'), fn ($q) => $q->where('manual_types_id', $request->integer('type')))
+            ->when($request->filled('classification'), fn ($q) => $request->query('classification') === 'unknown'
+                ? $q->whereNull('classification') : $q->where('classification', $request->query('classification')));
+    }
 
     public function manualType()
     {

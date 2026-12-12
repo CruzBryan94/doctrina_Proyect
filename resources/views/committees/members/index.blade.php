@@ -8,16 +8,7 @@
         <h1>Miembros de comités</h1>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show mt-2" role="alert">
-            {{ session('success') }}
-        </div>
-    @endif
-    @if (session('error'))
-        <div class="alert alert-danger alert-dismissible fade show mt-2" role="alert">
-            {{ session('error') }}
-        </div>
-    @endif
+    @include('committees.feedback')
 @stop
 
 
@@ -76,12 +67,9 @@
                                 {{ $dato->manuals }}
                             </td>
                             <td class="text-center align-middle">
-                                <form action="{{ route('members.edit', $dato->id) }}" method="POST">
-                                    @csrf
-                                    <button class="btn btn-outline-secondary btn-sm" aria-label="Editar a {{ $dato->full_name }}">
-                                        <span class="fas fa-user-edit" aria-hidden="true"></span>
-                                    </button>
-                                </form>
+                                <a href="{{ route('members.edit', $dato->id) }}" class="btn btn-outline-secondary btn-sm" aria-label="Editar {{ $dato->full_name }}">
+                                    <span class="fas fa-edit" aria-hidden="true"></span>
+                                </a>
                             </td>
 
                         </tr>

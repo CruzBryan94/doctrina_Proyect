@@ -17,11 +17,7 @@ class TransferredPhaseVisits
             ->whereHas('manual', function (Builder $manual) use ($request) {
                 $manual->where('is_active', true)
                     ->where('is_published', $request->boolean('published'))
-                    ->when($request->filled('q'), fn ($query) => $query->where('manual_name', 'like', '%'.$request->string('q').'%'))
-                    ->when($request->filled('map'), fn ($query) => $query->whereHas('manualType', fn ($type) => $type->where('doctrinal_map_id', $request->integer('map'))))
-                    ->when($request->filled('type'), fn ($query) => $query->where('manual_types_id', $request->integer('type')))
-                    ->when($request->filled('classification'), fn ($query) => $request->query('classification') === 'unknown'
-                        ? $query->whereNull('classification') : $query->where('classification', $request->query('classification')));
+                    ->matchingFilters($request);
             })
             ->with([
                 'phase:id,phase_name,slug',

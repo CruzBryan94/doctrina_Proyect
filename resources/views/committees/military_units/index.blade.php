@@ -8,16 +8,7 @@
         <h1>Unidades militares</h1>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show mt-2" role="alert">
-            {{ session('success') }}
-        </div>
-    @endif
-    @if (session('error'))
-        <div class="alert alert-danger alert-dismissible fade show mt-2" role="alert">
-            {{ session('error') }}
-        </div>
-    @endif
+    @include('committees.feedback')
 @stop
 
 
@@ -59,12 +50,9 @@
                                 {{ $dato->manuals }}
                             </td>
                             <td class="text-center align-middle">
-                                <form action="{{ route('militaryUnits.edit', $dato->id) }}" method="POST">
-                                    @csrf
-                                    <button class="btn btn-secondary btn-sm" data-toggle="modal">
-                                        <span class="fas fa-user-edit"></span>
-                                    </button>
-                                </form>
+                                <a href="{{ route('militaryUnits.edit', $dato->id) }}" class="btn btn-outline-secondary btn-sm" aria-label="Editar {{ $dato->unit_name }}">
+                                    <span class="fas fa-edit" aria-hidden="true"></span>
+                                </a>
                             </td>
                         </tr>
                     @endforeach
@@ -99,9 +87,6 @@
             });
         });
 
-        //ELIMINAR MENSAJE DE ERROR
-        setTimeout(function() {
-            $('.alert').alert('close');
-        }, 3000);
+
     </script>
 @stop

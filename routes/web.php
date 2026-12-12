@@ -74,12 +74,12 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureActiveAccount::class, \App
         Route::get('/members', [MembersController::class, 'index'])->name('members.index');
         Route::get('/members/newMember', [MembersController::class, 'newMember'])->name('members.newMember');
         Route::post('/members/store', [MembersController::class, 'store'])->name('members.store');
-        Route::post('/members/edit/{id}', [MembersController::class, 'edit'])->name('members.edit');
+        Route::match(['get', 'post'], '/members/edit/{id}', [MembersController::class, 'edit'])->name('members.edit');
         Route::post('/members/update', [MembersController::class, 'update'])->name('members.update');
         Route::get('/militaryUnits', [MilitaryUnitController::class, 'index'])->name('militaryUnits.index');
         Route::get('/militaryUnits/newMilitaryUnit', [MilitaryUnitController::class, 'newMilitaryUnit'])->name('militaryUnits.newMilitaryUnit');
         Route::post('/militaryUnits/store', [MilitaryUnitController::class, 'store'])->name('militaryUnits.store');
-        Route::post('/militaryUnits/edit/{id}', [MilitaryUnitController::class, 'edit'])->name('militaryUnits.edit');
+        Route::match(['get', 'post'], '/militaryUnits/edit/{id}', [MilitaryUnitController::class, 'edit'])->name('militaryUnits.edit');
         Route::post('/militaryUnits/update', [MilitaryUnitController::class, 'update'])->name('militaryUnits.update');
     });
 });

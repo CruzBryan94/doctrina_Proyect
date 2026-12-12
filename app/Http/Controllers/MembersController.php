@@ -26,7 +26,7 @@ class MembersController extends Controller
         $committeeMember = CommitteeMember::findOrFail($id);
         $grades = Grade::orderBy('code')->get();
 
-        return view('committees.members.edit', compact('committeeMember', 'grades'));
+        return view('committees.members.form', compact('committeeMember', 'grades'));
     }
 
     public function update(Request $request)
@@ -42,7 +42,7 @@ class MembersController extends Controller
     {
         $grades = Grade::orderBy('code')->get();
 
-        return view('committees.members.newMember', compact('grades'));
+        return view('committees.members.form', ['grades' => $grades, 'committeeMember' => new CommitteeMember]);
     }
 
     public function store(Request $request)

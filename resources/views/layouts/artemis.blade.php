@@ -4,7 +4,7 @@
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'ARTEMIS') · ARTEMIS</title>
-    @vite(['resources/sass/app.scss', 'resources/js/app.js'])
+    @vite('resources/sass/app.scss')
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome-free/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/artemis.css') }}?v={{ filemtime(public_path('css/artemis.css')) }}">
     @stack('styles')
@@ -15,14 +15,14 @@
     <a class="app-brand" href="{{ route('welcome') }}"><img class="app-brand-logo" src="{{ asset('imagenes/Logo_pequeño.png') }}" alt="ARTEMIS"></a>
     <div class="nav-caption">ESPACIO DE TRABAJO</div>
     <nav id="app-sidebar-nav" aria-label="Navegación principal">
-        @can('dashboard.view')<a class="{{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}" aria-label="Panel general" title="Panel general"><i class="fas fa-chart-pie" aria-hidden="true"></i><span class="app-nav-label">Panel general</span></a>@endcan
-        @can('dashboard.view')<a class="{{ request()->routeIs('dashboard.history') ? 'active' : '' }}" href="{{ route('dashboard.history') }}" aria-label="Productividad histórica" title="Productividad histórica"><i class="fas fa-history" aria-hidden="true"></i><span class="app-nav-label">Productividad histórica</span></a>@endcan
-        @can('dashboard.view')<a class="{{ request()->routeIs('dashboard.schedule') ? 'active' : '' }}" href="{{ route('dashboard.schedule') }}" aria-label="Cronograma" title="Cronograma"><i class="fas fa-calendar-alt" aria-hidden="true"></i><span class="app-nav-label">Cronograma</span></a>@endcan
-        @if(auth()->user()->is_active && auth()->user()->hasRole('admin'))<a class="{{ request()->routeIs('references.*') ? 'active' : '' }}" href="{{ route('references.index') }}" aria-label="Consistencia por mapa" title="Consistencia por mapa"><i class="fas fa-balance-scale" aria-hidden="true"></i><span class="app-nav-label">Consistencia por mapa</span></a>@endif
-        @can('viewAny', App\Models\Manual::class)<a class="{{ request()->routeIs('manuals.*') ? 'active' : '' }}" href="{{ route('manuals.index') }}" aria-label="Matriz de manuales" title="Matriz de manuales"><i class="fas fa-th" aria-hidden="true"></i><span class="app-nav-label">Matriz de manuales</span></a>@endcan
+        @can('dashboard.view')<a @if(request()->routeIs('dashboard')) class="active" aria-current="page" @endif href="{{ route('dashboard') }}" aria-label="Panel general" title="Panel general"><i class="fas fa-chart-pie" aria-hidden="true"></i><span class="app-nav-label">Panel general</span></a>@endcan
+        @can('dashboard.view')<a @if(request()->routeIs('dashboard.history')) class="active" aria-current="page" @endif href="{{ route('dashboard.history') }}" aria-label="Productividad histórica" title="Productividad histórica"><i class="fas fa-history" aria-hidden="true"></i><span class="app-nav-label">Productividad histórica</span></a>@endcan
+        @can('dashboard.view')<a @if(request()->routeIs('dashboard.schedule')) class="active" aria-current="page" @endif href="{{ route('dashboard.schedule') }}" aria-label="Cronograma" title="Cronograma"><i class="fas fa-calendar-alt" aria-hidden="true"></i><span class="app-nav-label">Cronograma</span></a>@endcan
+        @if(auth()->user()->is_active && auth()->user()->hasRole('admin'))<a @if(request()->routeIs('references.*')) class="active" aria-current="page" @endif href="{{ route('references.index') }}" aria-label="Consistencia por mapa" title="Consistencia por mapa"><i class="fas fa-balance-scale" aria-hidden="true"></i><span class="app-nav-label">Consistencia por mapa</span></a>@endif
+        @can('viewAny', App\Models\Manual::class)<a @if(request()->routeIs('manuals.*')) class="active" aria-current="page" @endif href="{{ route('manuals.index') }}" aria-label="Matriz de manuales" title="Matriz de manuales"><i class="fas fa-th" aria-hidden="true"></i><span class="app-nav-label">Matriz de manuales</span></a>@endcan
         @can('reports.view')<a href="{{ route('reports.manuals') }}" aria-label="Descargar reporte" title="Descargar reporte"><i class="fas fa-file-pdf" aria-hidden="true"></i><span class="app-nav-label">Descargar reporte</span></a>@endcan
-        @can('users.manage')<div class="nav-caption">ADMINISTRACIÓN</div><a class="{{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}" aria-label="Usuarios y roles" title="Usuarios y roles"><i class="fas fa-users" aria-hidden="true"></i><span class="app-nav-label">Usuarios y roles</span></a>@endcan
-        @if(auth()->user()->is_active && auth()->user()->hasRole('admin'))<a class="{{ request()->routeIs('phase-durations.*') ? 'active' : '' }}" href="{{ route('phase-durations.index') }}" aria-label="Plazos por fase" title="Plazos por fase"><i class="fas fa-clock" aria-hidden="true"></i><span class="app-nav-label">Plazos por fase</span></a>@endif
+        @can('users.manage')<div class="nav-caption">ADMINISTRACIÓN</div><a @if(request()->routeIs('users.*')) class="active" aria-current="page" @endif href="{{ route('users.index') }}" aria-label="Usuarios y roles" title="Usuarios y roles"><i class="fas fa-users" aria-hidden="true"></i><span class="app-nav-label">Usuarios y roles</span></a>@endcan
+        @if(auth()->user()->is_active && auth()->user()->hasRole('admin'))<a @if(request()->routeIs('phase-durations.*')) class="active" aria-current="page" @endif href="{{ route('phase-durations.index') }}" aria-label="Plazos por fase" title="Plazos por fase"><i class="fas fa-clock" aria-hidden="true"></i><span class="app-nav-label">Plazos por fase</span></a>@endif
         @can('catalogs.manage')<a href="{{ route('members.index') }}" aria-label="Miembros de comités" title="Miembros de comités"><i class="fas fa-user-friends" aria-hidden="true"></i><span class="app-nav-label">Miembros de comités</span></a><a href="{{ route('militaryUnits.index') }}" aria-label="Unidades militares" title="Unidades militares"><i class="fas fa-building" aria-hidden="true"></i><span class="app-nav-label">Unidades militares</span></a>@endcan
     </nav>
     <div class="sidebar-foot"><span class="status-dot"></span> Control del proceso doctrinario<small>Planificar · Investigar · Publicar</small></div>
@@ -37,7 +37,9 @@
 </div>
 @include('partials.alert-modal')
 <script src="{{ asset('js/artemis-sidebar.js') }}?v={{ filemtime(public_path('js/artemis-sidebar.js')) }}" defer></script>
+@if(request()->routeIs('manuals.index', 'manuals.newManual', 'manuals.editOneManual', 'dashboard.history'))
+<script src="{{ asset('js/date-entry.js') }}?v={{ filemtime(public_path('js/date-entry.js')) }}" defer></script>
+@endif
 @stack('scripts')
 </body>
 </html>
-

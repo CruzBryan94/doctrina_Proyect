@@ -19,14 +19,7 @@ class DashboardQuery
     public function query(Request $request): Builder
     {
         $query = Manual::query()->where('manuals.is_active', true);
-        $query->when($request->filled('q'), fn ($q) => $q->where('manual_name', 'like', '%'.$request->string('q').'%'))
-            ->when($request->filled('map'), fn ($q) => $q->whereHas('manualType', fn ($q) => $q->where('doctrinal_map_id', $request->integer('map'))))
-            ->when($request->filled('type'), fn ($q) => $q->where('manual_types_id', $request->integer('type')));
-        if ($request->query('classification') === 'unknown') {
-            $query->whereNull('classification');
-        } elseif ($request->filled('classification')) {
-            $query->where('classification', $request->query('classification'));
-        }
+        $query->matchingFilters($request);
 
         if ($request->query('phase') === 'published') {
             $query->where('is_published', true);

@@ -29,19 +29,18 @@ class ManualController extends Controller
         abort_unless($phase, 403);
         $query = Manual::with(ManualWorkflow::RELATIONS)->where('manual_phases_id', $phase->id)->where('is_active', true);
         $query->where('is_published', $request->boolean('published'));
-        $this->filters($query, $request);
+        $query->matchingFilters($request);
         $summaryQuery = (clone $query)->setEagerLoads([])->select(['manuals.id', 'manuals.research_advances', 'manuals.experimentation_advances', 'manuals.is_published'])
             ->withCount([
                 'manualPhaseSuphases as phase_activities' => fn ($q) => $q->where('manual_phases_id', $phase->id),
                 'manualPhaseSuphases as completed_activities' => fn ($q) => $q->where('manual_phases_id', $phase->id)->completedForWorkflow(),
-            ])->withMax(['phaseStates as edition_catalog_version' => fn ($q) => $q->where('manual_phase_id', $phase->id)], 'catalog_version')->withExists([
+            ])->withMax(['phaseStates as phase_catalog_version' => fn ($q) => $q->where('manual_phase_id', $phase->id)], 'catalog_version')->withExists([
                 'phaseStates as in_development' => fn ($q) => $q->where('manual_phase_id', $phase->id)->where('substate', 'development'),
                 'phaseStates as in_validation' => fn ($q) => $q->where('manual_phase_id', $phase->id)->where('substate', 'validation'),
             ]);
         $expected = match ($phase->slug) {
-            'research' => '(CASE WHEN research_catalog_version >= 3 THEN 11 ELSE 10 END) + research_advances', 'experimentation' => '6 + experimentation_advances', 'edition' => 'CASE WHEN edition_catalog_version = 1 THEN 6 ELSE 3 END', default => '2',
+            'research' => '(CASE WHEN phase_catalog_version >= 3 THEN 11 ELSE 10 END) + research_advances', 'experimentation' => '6 + experimentation_advances', 'edition' => 'CASE WHEN phase_catalog_version = 1 THEN 6 ELSE 3 END', default => '2',
         };
-        $summaryQuery->withMax(['phaseStates as research_catalog_version' => fn ($q) => $q->where('manual_phase_id', $phase->id)], 'catalog_version');
         $summary = DB::query()->fromSub($summaryQuery->toBase(), 'matrix_summary')->selectRaw(
             'COUNT(*) as total, COALESCE(SUM(in_development), 0) as development, COALESCE(SUM(in_validation), 0) as validation, '
             .'COALESCE(SUM(CASE WHEN is_published = 0 AND phase_activities = ('.$expected.') AND completed_activities = ('.$expected.') THEN 1 ELSE 0 END), 0) as ready'
@@ -52,14 +51,6 @@ class ManualController extends Controller
         $transferredVisits = app(\App\Services\TransferredPhaseVisits::class)->paginate($phase, $request);
 
         return view('manuals.matrix', compact('manuals', 'phase', 'phases', 'activities', 'maps', 'summary', 'transferredVisits'));
-    }
-
-    public function filters($query, Request $request): void
-    {
-        $query->when($request->filled('q'), fn ($q) => $q->where('manual_name', 'like', '%'.$request->string('q').'%'))
-            ->when($request->filled('map'), fn ($q) => $q->whereHas('manualType', fn ($q) => $q->where('doctrinal_map_id', $request->integer('map'))))
-            ->when($request->filled('type'), fn ($q) => $q->where('manual_types_id', $request->integer('type')))
-            ->when($request->filled('classification'), fn ($q) => $request->query('classification') === 'unknown' ? $q->whereNull('classification') : $q->where('classification', $request->query('classification')));
     }
 
     public function create()

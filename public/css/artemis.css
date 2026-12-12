@@ -295,3 +295,94 @@ body.artemis-ui .text-muted,body.artemis-ui .muted,body.artemis-ui .page-subtitl
 .welcome-cover-wrap{display:grid;place-items:center;padding:clamp(16px,3vw,28px);background:var(--artemis-paper)}
 .welcome-cover{display:block;width:100%;max-width:760px;height:auto;max-height:330px;object-fit:contain}
 body.artemis-ui .metric .label,body.artemis-ui .filters label,body.artemis-ui .matrix .manual-meta,body.artemis-ui .matrix-cell .cell-state,body.artemis-ui .empty-state,body.artemis-ui .app-footer{color:var(--artemis-steel)}
+
+/* Entrada local de fechas y accesibilidad de la matriz */
+.date-entry {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36px;
+    width: 100%;
+    align-items: center;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+body.artemis-ui .date-entry > input[type=date] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    opacity: 0;
+    pointer-events: none;
+    width: 100%;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+}
+body.artemis-ui .date-entry .date-text {
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    border: 1px solid #91A6B8;
+    border-radius: 7px 0 0 7px;
+    background: white;
+    padding: 4px 8px;
+    margin: 0;
+    color: #152438;
+    font-size: inherit;
+    text-align: left;
+}
+.date-text::placeholder { color: #52687C; opacity: 1; }
+.date-entry .date-picker {
+    background: #EAF4F6;
+    color: #16586A;
+    border: 1px solid #91A6B8;
+    border-left: none;
+    border-radius: 0 7px 7px 0;
+    height: 38px;
+    padding: 0;
+    margin: 0;
+}
+.date-entry .date-picker:hover:enabled { color: #FFF; background: #29445C; }
+.date-entry :is(.date-text,.date-picker):focus-visible {
+    outline: 2px solid #006F80;
+    outline-offset: 1px;
+    z-index: 1;
+}
+body.artemis-ui .date-entry .date-text[aria-invalid=true] { border-color: #B52C39; background: #FFF5F5; }
+.date-entry .date-error { grid-column: 1/-1; font-size: 12px; line-height: 1.35; color: #9B2030; text-align: left; }
+.date-error:not(:empty) { padding-top: 5px; }
+body.artemis-ui .date-entry :is(.date-text,.date-picker):disabled {
+    background: #F3F6F9;
+    border-color: #CFDAE3;
+    color: #627587;
+    cursor: not-allowed;
+}
+.matrix .date-entry { grid-template-columns: minmax(0, 1fr) 30px; min-width: 128px; font-size: 12px; }
+.matrix .matrix-cell .date-entry { max-width: 180px; margin: 6px auto; }
+body.artemis-ui .matrix .date-entry .date-text { padding: 3px 4px; height: 32px; text-align: center; }
+.matrix .date-entry .date-picker { height: 32px; }
+.matrix .phase-start-container { align-items: start; }
+.matrix-tools { flex-shrink: 0; max-width: 100%; }
+.page-heading:has(.matrix-tools) { flex-wrap: wrap; gap: 14px; }
+.page-heading:has(.matrix-tools) > :first-child { flex: 1 1 0; min-width: min(100%, 330px); }
+body.artemis-ui .matrix-tools .export-phase { color: #14566A; background: #E7F5F6; border-color: #77AAB4; }
+body.artemis-ui .matrix-tools .export-phase:hover { color: white; background: #14566A; }
+body.artemis-ui .matrix .matrix-cell:focus-within { box-shadow: inset 0 0 0 2px #007C8C; }
+body.artemis-ui .matrix .completion-toggle { width: 20px; height: 20px; accent-color: #006F80; }
+@media (max-width: 575px) {
+    .matrix-tools { width: 100%; }
+    .matrix-tools .btn { flex: 1 1 auto; }
+    .matrix-tools .export-phase { flex-basis: 100%; }
+    .date-entry .date-text { font-size: 16px; }
+}
+.catalog-editor { max-width: 760px; margin: 24px auto; padding: clamp(16px, 4vw, 36px); background: #FFF; color: #152438; border: 1px solid #D9E2EA; border-top: 4px solid #007C8C; border-radius: 12px; box-shadow: 0 6px 20px #1524380D; }
+.catalog-editor h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 24px; }
+.catalog-editor .form-text { color: #425B70; }
+.catalog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; padding-top: 20px; border-top: 1px solid #D9E2EA; }
+.catalog-actions .btn-primary { background: #29445C; border-color: #29445C; }
+.catalog-actions .btn-primary:hover { background: #152438; }
+.filters .filter-actions { display: flex; gap: 8px; }
+.filters .filter-actions .btn { flex: 1; }
+.filters:has(.filter-actions) > div:not(.filter-actions) { flex: 1 1 145px; min-width: 0; }
+.filters:has(.filter-actions) :is(.form-control,.form-select) { min-width: 0; }
+@media (max-width: 575px) {
+    .filters:has(.filter-actions) > div:not(.filter-actions) { flex-basis: 100%; }
+}

@@ -4,8 +4,23 @@
     const queues = new WeakMap();
     const editionValues = cell => Object.fromEntries([...cell.querySelectorAll('.edition-field')].map(input => [input.dataset.field, input.value || null]));
     const cellDirty = cell => cell.querySelector('.completion-toggle').checked !== (cell.dataset.saved === '1') || (cell.querySelector('.completion-toggle').checked && cell.querySelector('.completion-date').value !== cell.dataset.date) || (cell.classList.contains('edition-cell') && JSON.stringify(editionValues(cell)) !== cell.dataset.fields);
-    const rowDirty = row => [...row.querySelectorAll('.matrix-cell')].some(cellDirty);
+    const startDirty = row => {
+        const start = row.querySelector('.phase-start');
+        return start && (start.value !== start.defaultValue || !start.validity.valid);
+    };
+    const rowDirty = row => startDirty(row) || !!row.querySelector('.matrix-cell .date-text:invalid') ||
+        [...row.querySelectorAll('.matrix-cell')].some(cellDirty);
+    const refreshAdvance = row => {
+        const button = row.querySelector('.advance');
+        if (!button) return;
+        button.disabled = !!row.dataset.conflict || !!row.dataset.moved || Number(row.dataset.queued) > 0 ||
+            rowDirty(row) || Number(row.querySelector('.progress-track').getAttribute('aria-valuenow')) < 100 ||
+            new URL(location.href).searchParams.get('published') === '1';
+    };
     table.querySelectorAll('.edition-cell').forEach(cell => cell.dataset.fields = JSON.stringify(editionValues(cell)));
+    table.querySelectorAll('.completion-date').forEach(input => {
+        input.min = input.closest('tr').querySelector('.phase-start').value;
+    });
     const updateSummary = (row, data) => {
         const inView = data.phase === table.dataset.phase && data.published === (new URL(location.href).searchParams.get('published') === '1');
         const before = {total:1, development:Number(row.dataset.summarySubstate === 'development'), validation:Number(row.dataset.summarySubstate === 'validation'), ready:Number(row.dataset.summaryReady || 0)};
@@ -40,16 +55,16 @@
         cell.querySelector('.completion-toggle').checked = completed;
         const input = cell.querySelector('.completion-date');
         input.value = date || ''; input.disabled = !completed;
+        window.ArtemisDates.sync(input);
         cell.classList.toggle('done', completed);
         cell.querySelector('.cell-state').textContent = label;
     };
     const save = (row, payload, cell = null) => {
         row.dataset.queued = Number(row.dataset.queued || 0) + 1;
         row.querySelector('.advance').disabled = true;
+        const revision = cell?.dataset.revision || '0';
         const task = async () => {
             if (!row.isConnected || row.dataset.conflict || row.dataset.moved) { row.dataset.queued--; return; }
-            if (typeof payload === 'function') payload = payload();
-            const revision = cell?.dataset.revision || '0';
             row.dataset.busy = '1';
             row.querySelector('.advance').disabled = true;
             if (cell) { cell.classList.add('saving'); cell.classList.remove('error'); cell.querySelector('.cell-state').textContent = 'Guardando…'; }
@@ -67,13 +82,26 @@
                     throw new Error(Object.values(data.errors || {}).flat().join(' ') || data.message || 'No se pudo guardar. Comprueba la conexión.');
                 }
                 row.dataset.version = data.version;
+                if (payload.action === 'start') {
+                    row.querySelector('.phase-start').defaultValue = payload.started_on;
+                    row.querySelectorAll('.completion-date').forEach(input => input.min = payload.started_on);
+                    row.querySelectorAll('.matrix-cell[data-needs-start]').forEach(cell => {
+                        delete cell.dataset.needsStart;
+                        cell.querySelector('.cell-state').textContent = 'Pendiente';
+                    });
+                }
+                const deleteVersion = row.querySelector('form[data-confirm-action] input[name="version"]');
+                if (deleteVersion) deleteVersion.value = data.version;
                 updateSummary(row, data);
                 if (cell) {
                     cell.dataset.saved = payload.is_completed ? '1' : '0';
                     cell.dataset.date = payload.is_completed ? payload.completation_date : '';
                     if (cell.classList.contains('edition-cell')) {
                         const saved = data.activity_state;
-                        if ((cell.dataset.revision || '0') === revision) cell.querySelectorAll('.edition-field').forEach(input => input.value = saved?.[input.dataset.field] ?? '');
+                        if ((cell.dataset.revision || '0') === revision) cell.querySelectorAll('.edition-field').forEach(input => {
+                            input.value = saved?.[input.dataset.field] ?? '';
+                            window.ArtemisDates.sync(input);
+                        });
                         cell.dataset.fields = JSON.stringify(Object.fromEntries([...cell.querySelectorAll('.edition-field')].map(input => [input.dataset.field, saved?.[input.dataset.field] == null ? null : String(saved[input.dataset.field])])));
                         cell.querySelector('.deadline-state').textContent = saved?.deadline_status || '';
                     }
@@ -103,17 +131,16 @@
                     substate.className = 'manual-substate' + (['development', 'validation'].includes(data.substate?.code) ? ' substate-' + data.substate.code : '');
                     substate.title = data.substate ? `${data.substate.label} de ${data.phase_name} · Desde ${data.substate.started_on}` : '';
                     row.querySelector('.phase-days').textContent = data.timing.phase_days === null ? 'Sin iniciar' : data.timing.phase_days + ' días';
-                    row.querySelector('.total-days').textContent = data.timing.total_days + ' días';
+                    row.querySelector('.total-days').textContent = data.timing.total_days === null ? 'Sin inicio conocido' : data.timing.total_days + ' días';
                     row.querySelector('.timing-cell').classList.toggle('overdue', !!data.timing.phase_overdue);
                     row.querySelector('.phase-alert').hidden = !data.timing.phase_overdue;
                     if (data.timing.phase_duration_months) row.querySelector('.phase-alert').textContent = `Más de ${data.timing.phase_duration_months} meses en la fase`;
                     row.querySelector('.research-alert').hidden = !data.timing.research_overdue;
-                    row.querySelector('.advance').disabled = data.progress < 100 || data.published;
                     if (!cell) notice('Cambios guardados.');
                 }
             } catch (error) {
                 const message = error.name === 'AbortError' ? 'La conexión tardó demasiado. Recarga para comprobar si se guardó antes de reintentar.' : error.message;
-                if (cell) {
+                if (cell && (cell.dataset.revision || '0') === revision) {
                     cell.classList.add('error');
                     showCell(cell, cell.dataset.saved === '1', cell.dataset.date, 'No guardado');
                     if (!row.dataset.conflict && !cell.querySelector('.retry-save')) {
@@ -127,19 +154,22 @@
                 } else notice(message, true);
             } finally {
                 clearTimeout(timeout); row.dataset.busy = ''; row.dataset.queued--; cell?.classList.remove('saving');
-                if (!row.dataset.conflict && !row.dataset.moved) {
-                    row.querySelector('.advance').disabled = Number(row.dataset.queued) > 0 || rowDirty(row) || Number(row.querySelector('.progress-track').getAttribute('aria-valuenow')) < 100 || new URL(location.href).searchParams.get('published') === '1';
-                }
+                refreshAdvance(row);
             }
         };
         queues.set(row, (queues.get(row) || Promise.resolve()).then(task));
     };
     table.addEventListener('input', event => {
-        const cell = event.target.closest('.edition-cell');
+        if (event.target.matches('.phase-start')) {
+            refreshAdvance(event.target.closest('tr'));
+            return;
+        }
+        const cell = event.target.closest('.matrix-cell');
         if (!cell || !event.target.matches('.edition-field,.completion-date,.completion-toggle')) return;
+        cell.querySelector('.retry-save')?.remove();
         cell.dataset.revision = Number(cell.dataset.revision || 0) + 1;
         cell.querySelector('.cell-state').textContent = 'Sin guardar';
-        cell.closest('tr').querySelector('.advance').disabled = true;
+        refreshAdvance(cell.closest('tr'));
     });
     table.addEventListener('change', event => {
         const cell = event.target.closest('.matrix-cell');
@@ -149,16 +179,33 @@
         const date = cell.querySelector('.completion-date');
         if (event.target === checkbox) {
             if (checkbox.checked) {
+                const start = row.querySelector('.phase-start');
+                if (cell.dataset.saved !== '1' && (!start.value || startDirty(row))) {
+                    checkbox.checked = false;
+                    cell.dataset.needsStart = '1';
+                    cell.querySelector('.cell-state').textContent = 'Guarda primero el inicio de fase';
+                    window.ArtemisDates.focus(start);
+                    refreshAdvance(row);
+                    return;
+                }
+                delete cell.dataset.needsStart;
                 date.disabled = false;
-                if (!date.value) { cell.querySelector('.cell-state').textContent = 'Fecha obligatoria'; date.focus(); return; }
-            } else if (cell.dataset.saved === '0' && !cell.classList.contains('edition-cell')) {
-                showCell(cell, false, '', 'Pendiente'); return;
+                window.ArtemisDates.sync(date);
+                if (!date.value) { cell.querySelector('.cell-state').textContent = 'Fecha obligatoria'; window.ArtemisDates.focus(date); return; }
+            } else if (cell.dataset.saved === '0' && !Number(row.dataset.queued) && !cell.classList.contains('edition-cell')) {
+                showCell(cell, false, '', 'Pendiente'); refreshAdvance(row); return;
             }
         }
         if (checkbox.checked && !date.value) { cell.querySelector('.cell-state').textContent = 'Fecha obligatoria'; return; }
         if (checkbox.checked && !date.checkValidity()) { notice('Ingresa una fecha de cumplimiento válida, sin superar la fecha actual.', true); return; }
-        const payload = () => ({action:'activity', activity_id:Number(cell.dataset.activity), is_completed:checkbox.checked, completation_date:checkbox.checked ? date.value : null, ...(cell.classList.contains('edition-cell') ? editionValues(cell) : {})});
-        save(row, cell.classList.contains('edition-cell') ? payload : payload(), cell);
+        if (cell.querySelector('.edition-field:invalid')) return;
+        if (!cellDirty(cell) && !Number(row.dataset.queued)) {
+            showCell(cell, checkbox.checked, date.value, checkbox.checked ? 'Guardado' : 'Pendiente');
+            refreshAdvance(row);
+            return;
+        }
+        const payload = {action:'activity', activity_id:Number(cell.dataset.activity), is_completed:checkbox.checked, completation_date:checkbox.checked ? date.value : null, ...(cell.classList.contains('edition-cell') ? editionValues(cell) : {})};
+        save(row, payload, cell);
     });
     table.addEventListener('click', async event => {
         const row = event.target.closest('tr[data-manual]');
@@ -170,6 +217,7 @@
         }
         if (event.target.closest('.retreat')) {
             if (row.dataset.confirming) return;
+            if (rowDirty(row) || Number(row.dataset.queued)) return notice('Guarda los cambios antes de retroceder.', true);
             row.dataset.confirming = '1';
             try {
                 const title = row.querySelector('.manual-title').textContent.trim();
@@ -187,7 +235,7 @@
         const link = event.target.closest('a[href]');
         if (!link || link.getAttribute('href').startsWith('#') || !pendingChanges()) return;
         event.preventDefault();
-        notice('Hay cambios pendientes. Registra las fechas obligatorias y espera a que termine el guardado antes de salir de la matriz.', true);
+        notice('Hay cambios pendientes. Completa las fechas, guarda el inicio de fase y espera a que termine el guardado antes de salir de la matriz.', true);
     });
     document.addEventListener('submit', event => {
         if (pendingChanges()) {
@@ -196,4 +244,3 @@
         }
     });
 })();
-
