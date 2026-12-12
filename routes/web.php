@@ -42,6 +42,7 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureActiveAccount::class, \App
     Route::get('/generatePDFManual', fn () => redirect()->route('reports.manuals'))->middleware('can:reports.view')->name('dashboard.generatePDFManual');
 
     Route::get('/manuals', [ManualController::class, 'index'])->name('manuals.index');
+    Route::get('/manuals/excel/{phase:slug}', App\Http\Controllers\PhaseExcelController::class)->name('manuals.excel');
     Route::get('/manuals/deleted', [ManualDeletionController::class, 'index'])->name('manuals.deleted');
     Route::post('/manuals/{id}/delete', [ManualDeletionController::class, 'destroy'])->name('manuals.delete');
     Route::post('/manuals/{id}/restore', [ManualDeletionController::class, 'restore'])->name('manuals.restore');

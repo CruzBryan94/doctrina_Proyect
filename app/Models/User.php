@@ -21,6 +21,12 @@ class User extends Authenticatable
         return $this->hasRole('admin') ? array_keys(ManualPhase::ROLES) : array_keys(array_filter(ManualPhase::ROLES, fn ($role) => $this->hasRole($role)));
     }
 
+    public function canExportPhase(ManualPhase $phase): bool
+    {
+        return $this->is_active && isset(ManualPhase::ROLES[$phase->slug])
+            && $this->hasRole(ManualPhase::ROLES[$phase->slug]);
+    }
+
     public function canConsultManuals(): bool
     {
         return $this->is_active && $this->hasAnyRole(array_merge(['admin', 'supervisor', 'publicados'], array_values(ManualPhase::ROLES)));
