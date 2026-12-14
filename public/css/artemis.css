@@ -248,7 +248,7 @@ body.artemis-ui .artemis-data-table .btn-outline-secondary:hover{background:var(
 .auth-eyebrow{margin:0 0 10px;color:#A6E7EA;font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 .auth-intro h1{max-width:620px;color:#fff;font-size:clamp(1.7rem,3vw,2.65rem);line-height:1.18;letter-spacing:-.025em}
 .auth-description{max-width:560px;margin:14px 0 20px;color:#E7EDF3;font-size:1rem;line-height:1.6}
-.auth-cover{display:block;width:min(100%,560px);height:auto;max-height:230px;object-fit:contain;object-position:left center;border-radius:4px}
+.auth-cover{display:block;width:auto;height:auto;max-width:min(100%,560px);max-height:230px;border-radius:12px}
 .auth-phases{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
 .auth-phases li{padding:6px 10px;border:1px solid #A9BFCE;border-radius:999px;color:#fff;font-size:.75rem;line-height:1.3}
 .auth-content{display:flex;align-items:center;justify-content:center;padding:clamp(20px,4vw,56px);background:var(--artemis-paper)}
