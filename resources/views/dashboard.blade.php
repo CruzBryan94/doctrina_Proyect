@@ -1,5 +1,6 @@
 @extends('layouts.artemis')
 @section('title', 'Panel general')
+@section('page-class', 'dashboard-page')
 @section('content')
 <div class="page-heading"><div><div class="eyebrow">Situación actual</div><h1>Control de generación de doctrina</h1><p class="page-subtitle">Manuales activos por fase y mapa. Los publicados se cuentan por separado.</p></div><a class="btn btn-outline-success" href="{{ route('reports.manuals',request()->except('page')) }}"><i class="fas fa-download" aria-hidden="true"></i> Exportar selección a PDF</a></div>
 @include('partials.dashboard-tabs')
@@ -9,7 +10,7 @@
 <div class="metric-grid">
 <div class="metric featured"><div class="label">TOTAL EN LA SELECCIÓN</div><div class="value">{{ $total }}</div><span>{{ $inProcess }} en proceso · {{ $published }} publicados</span></div>
 @foreach($phases as $phase)
-<a class="metric text-decoration-none" href="{{ route('dashboard',array_merge(request()->except('page'),['phase'=>$phase->slug])) }}" aria-label="Consultar {{ $phase->phase_name }} con los filtros actuales"><div class="label">{{ mb_strtoupper($phase->phase_name) }}</div><div class="value">{{ $counts[$phase->slug] }}</div><span>{{ $total ? number_format(100*$counts[$phase->slug]/$total,1,',','.') : '0,0' }} % de la selección</span></a>
+<a class="metric metric-{{ $phase->slug }} text-decoration-none" href="{{ route('dashboard',array_merge(request()->except('page'),['phase'=>$phase->slug])) }}" aria-label="Consultar {{ $phase->phase_name }} con los filtros actuales"><div class="label">{{ mb_strtoupper($phase->phase_name) }}</div><div class="value">{{ $counts[$phase->slug] }}</div><span>{{ $total ? number_format(100*$counts[$phase->slug]/$total,1,',','.') : '0,0' }} % de la selección</span></a>
 @endforeach
 <a class="metric text-decoration-none" href="{{ route('dashboard',array_merge(request()->except('page'),['phase'=>'published'])) }}" aria-label="Consultar publicados con los filtros actuales"><div class="label">PUBLICADOS</div><div class="value">{{ $published }}</div><span>{{ $total ? number_format(100*$published/$total,1,',','.') : '0,0' }} % de la selección</span></a>
 </div>
@@ -68,6 +69,6 @@
 </span>
 @endif</td></tr>
 @empty<tr><td colspan="7" class="empty-state">No hay manuales para estos filtros.</td></tr>@endforelse
-</tbody></table></div><div class="panel-body">{{ $manuals->links() }}</div></div>
+</tbody></table></div><div class="panel-body">{{ $manuals->links('partials.dashboard-pagination') }}</div></div>
 @endsection
 @push('scripts')<script src="{{ asset('js/dashboard-charts.js') }}?v={{ filemtime(public_path('js/dashboard-charts.js')) }}" defer></script>@endpush

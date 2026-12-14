@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{{ asset('css/artemis.css') }}?v={{ filemtime(public_path('css/artemis.css')) }}">
     @stack('styles')
 </head>
-<body class="artemis-ui">
+<body class="artemis-ui @yield('page-class')">
 <a class="skip-link" href="#main">Ir al contenido</a>
 <aside class="app-sidebar" id="app-sidebar" aria-label="Menú principal" aria-hidden="false">
     <a class="app-brand" href="{{ route('welcome') }}"><img class="app-brand-logo" src="{{ asset('imagenes/Logo_pequeño.png') }}" alt="ARTEMIS"></a>
@@ -32,7 +32,7 @@
 </aside>
 <button class="app-sidebar-backdrop" type="button" data-sidebar-backdrop aria-label="Cerrar menú" hidden></button>
 <div class="app-workspace">
-    <header class="app-topbar"><div class="app-topbar-start"><button class="app-sidebar-toggle" type="button" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="true" aria-label="Contraer menú" title="Contraer menú"><i class="fas fa-bars" aria-hidden="true"></i></button><span class="topbar-context">CEDMFT <span>/</span> Sistema de doctrina</span></div><div class="account"><span class="avatar">{{ mb_substr(auth()->user()->name, 0, 1) }}</span><span>{{ auth()->user()->name }}<small>{{ auth()->user()->getRoleNames()->join(' · ') ?: 'Sin acceso' }}</small></span><form method="POST" action="{{ route('logout') }}">@csrf<button class="icon-button" aria-label="Cerrar sesión" title="Cerrar sesión"><i class="fas fa-sign-out-alt" aria-hidden="true"></i></button></form></div></header>
+    <header class="app-topbar"><div class="app-topbar-start">@hasSection('page-class')<a class="dashboard-brand" href="{{ route('dashboard') }}"><img src="{{ asset('imagenes/Logo_pequeño.png') }}" alt="ARTEMIS"></a>@endif<button class="app-sidebar-toggle" type="button" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="true" aria-label="Contraer menú" title="Contraer menú"><i class="fas fa-bars" aria-hidden="true"></i></button><span class="topbar-context">CEDMFT <span>/</span> Sistema de doctrina</span></div><div class="account"><span class="avatar">{{ mb_substr(auth()->user()->name, 0, 1) }}</span><span>{{ auth()->user()->name }}<small>{{ auth()->user()->getRoleNames()->join(' · ') ?: 'Sin acceso' }}</small></span><form method="POST" action="{{ route('logout') }}">@csrf<button class="icon-button" aria-label="Cerrar sesión" title="Cerrar sesión"><i class="fas fa-sign-out-alt" aria-hidden="true"></i></button></form></div></header>
     <main id="main" class="app-main">
         @yield('content')
     </main>

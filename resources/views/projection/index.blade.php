@@ -1,7 +1,8 @@
 @extends('layouts.artemis')
 @section('title', 'Cronograma mensual')
+@section('page-class', 'schedule-page')
 @section('content')
-<div class="page-heading"><div><div class="eyebrow">Planificación doctrinaria</div><h1>Cronograma mensual</h1>
+<div class="page-heading"><div><div class="eyebrow">Cronograma</div><h1>Cronograma mensual</h1>
 <p class="page-subtitle">Manuales en proceso · {{ $calendar->first()->translatedFormat('M Y') }} – {{ $calendar->last()->translatedFormat('M Y') }}</p></div></div>
 @include('partials.dashboard-tabs')
 <div class="panel schedule-filter">@include('partials.filters',['action'=>route('dashboard.schedule'),'projection'=>true])</div>
