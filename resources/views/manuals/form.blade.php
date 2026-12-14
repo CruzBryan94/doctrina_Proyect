@@ -12,8 +12,8 @@
 <div class="col-12"><label class="form-label" for="manual_name">Nombre del manual</label><input class="form-control" id="manual_name" name="manual_name" maxlength="250" value="{{ old('manual_name',$manual->manual_name) }}" required></div>
 <div class="col-md-6">
     <label class="form-label" for="manual-code">Código del manual (opcional)</label>
-    <input class="form-control" id="manual-code" name="code" value="{{ old('code', $manual->code) }}" minlength="3" maxlength="20" pattern="\p{L}{3,20}" aria-describedby="manual-code-help">
-    <div class="form-text" id="manual-code-help">De 3 a 20 letras.</div>
+    <input class="form-control" id="manual-code" name="code" value="{{ old('code', $manual->code) }}" minlength="3" maxlength="20" aria-describedby="manual-code-help">
+    <div class="form-text" id="manual-code-help">De 3 a 20 caracteres. Admite letras, números y símbolos, sin espacios.</div>
 </div>
 <div class="col-md-6"><label class="form-label" for="map">Mapa doctrinario</label><select class="form-select" name="doctrinal_map_id" id="map" required><option value="">Selecciona un mapa</option>@foreach($maps as $map)<option value="{{ $map->id }}" @selected(old('doctrinal_map_id',$manual->exists ? $manual->manualType->doctrinal_map_id : null)==$map->id)>{{ $map->name }}</option>@endforeach</select></div>
 <div class="col-md-6"><label class="form-label" for="manual_type">Tipo de manual</label><select id="manual_type" name="manual_types_id" class="form-select" required><option value="">Selecciona un tipo</option>@foreach($maps as $map)@foreach($map->manualTypes as $type)<option data-map="{{ $map->id }}" value="{{ $type->id }}" @selected(old('manual_types_id',$manual->manual_types_id)==$type->id)>{{ $type->code }} · {{ $type->type_name }}</option>@endforeach @endforeach</select></div>

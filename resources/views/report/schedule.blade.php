@@ -17,10 +17,10 @@ tr{page-break-inside:avoid;border-bottom:0.5pt solid #d9e2ea}
 <section style="{{ $loop->first ? '' : 'page-break-before:always' }}">
 <h1>ARTEMIS · Cronograma mensual</h1>
 <strong>{{ $part->first()->translatedFormat('M Y') }} – {{ $part->last()->translatedFormat('M Y') }}</strong>
- · {{ $rows->count() }} en proceso · Corte {{ today()->format('d/m/Y') }}
-<p>Filtros · {{ implode(' / ', $labels) ?: 'Todos los manuales en proceso' }}</p>
+ · {{ $rows->count() }} manuales · Corte {{ today()->format('d/m/Y') }}
+<p>Filtros · {{ implode(' / ', $labels) ?: 'Todos los manuales' }}</p>
 <p>@foreach($phases as $phase)<span class="key" style="background:{{ $colors[$phase->slug] }};color:{{ in_array($phase->slug,['research','experimentation'])?'#152438':'white' }}">{{ $phase->phase_name }}</span> @endforeach</p>
-<p>Color sólido = real · Claro con borde discontinuo = proyección. Tras el plazo, las fases siguientes son ejemplos desde el corte.</p>
+<p>Verde tenue = Vigencia de 5 años; últimos 15 meses = proyección del nuevo manual.</p><p>Color sólido = real · Claro con borde discontinuo = proyección. Tras el plazo, las fases siguientes son ejemplos desde el corte.</p>
 @php $offset=$part->keys()->first(); @endphp
 @php $n=$part->count(); @endphp
 @forelse($rows->groupBy('order.0') as $group)
@@ -34,7 +34,7 @@ tr{page-break-inside:avoid;border-bottom:0.5pt solid #d9e2ea}
 @if($loop->first || $last !== $row['order'])<div class="path"><b>{{ implode('   /   ', $row['path']) }}</b></div>@endif
 @php $last=$row['order']; @endphp
 <table style="margin:0"><tr>
-<td class="name" style="width:31%">@include('partials.manual-name', ['manual' => $row['manual']])<br><small>{{ $row['manual']->manualPhase->phase_name }} {{ $row['status'] ? '· '.$row['status'] : '' }}</small></td>
+<td class="name" style="width:31%">@include('partials.manual-name', ['manual' => $row['manual']])<br><small>{{ $row['manual']->is_published ? 'Publicado' : $row['manual']->manualPhase->phase_name }} {{ $row['status'] ? '· '.$row['status'] : '' }}</small>@if($row['validity'] && $row['validity']['start'])<br><small>Publicación {{ $row['validity']['start']->format('d/m/Y') }} · Vigencia {{ $row['validity']['expires']->format('d/m/Y') }}</small>@endif</td>
 <td style="width:69%">
 <div style="position:relative;height:17pt;background:#f3f6f9">
 @for($k=0;$k<$n;$k++)
@@ -44,7 +44,7 @@ tr{page-break-inside:avoid;border-bottom:0.5pt solid #d9e2ea}
 @php
 $x = max(0,$bar['left']-$offset);
 $width = min($n,$bar['endPos']-$offset)-$x;
-$color = $colors[$bar['phase']->slug];
+$color = ($bar['validity'] ?? false) ? '#cde8d4' : $colors[$bar['phase']->slug];
 @endphp
 @if($width>0)
 <div style="position:absolute;top:2pt;left:{{ $x*100/$n }}%;width:{{ $width*100/$n }}%;height:12pt;background:{{ $color }};{{ $bar['projected'] ? 'opacity:0.55;border:0.6pt dashed #152438' : '' }}"></div>

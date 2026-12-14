@@ -757,7 +757,7 @@ body.artemis-login .login-card .btn-primary:hover {filter:brightness(.9)}
 .schedule-page .projection-key.phase-cgft{background:var(--artemis-navy)}
 .schedule-page .projection-legend>span:nth-last-child(2){margin-left:auto;padding-left:16px;border-left:1px solid var(--artemis-border)}
 .schedule-page .projection-legend>span:nth-last-child(2)::before{content:"";display:inline-block;width:17px;height:11px;margin-right:6px;vertical-align:-1px;border-radius:3px;background:var(--artemis-steel)}
-.schedule-page .projection-legend>span:last-child::before{content:"";display:inline-block;width:17px;height:11px;margin-right:6px;vertical-align:-1px;border-radius:3px;background:repeating-linear-gradient(135deg,var(--artemis-steel) 0 4px,#ffffff99 4px 6px)}
+.schedule-page .projection-legend>span:last-child::before{content:"";display:inline-block;width:17px;height:11px;margin-right:6px;vertical-align:-1px;border:1px dashed var(--artemis-steel);border-radius:3px;background:color-mix(in srgb,var(--artemis-steel) 16%,var(--artemis-white));box-sizing:border-box}
 .schedule-page .projection-head,.schedule-page .projection-row{grid-template-columns:clamp(220px,24vw,300px) minmax(calc(51px * var(--month-count)),1fr);gap:0;padding:0;align-items:stretch}
 .schedule-page .projection-head{position:sticky;top:0;z-index:8;min-height:42px;background:var(--artemis-white);color:var(--artemis-navy);box-shadow:0 2px 4px #15243812}
 .schedule-page .projection-head>div:first-child,.schedule-page .projection-name{position:sticky;left:0;z-index:4;min-width:0;background:var(--artemis-white);padding:7px 12px;overflow-wrap:anywhere}
@@ -789,12 +789,123 @@ body.artemis-login .login-card .btn-primary:hover {filter:brightness(.9)}
 .schedule-page .projection-bar.phase-edition{--schedule-phase:var(--artemis-red);--schedule-text:var(--artemis-white)}
 .schedule-page .projection-bar.phase-cgft{--schedule-phase:var(--artemis-navy);--schedule-text:var(--artemis-white)}
 .schedule-page .projection-bar.actual{background:var(--schedule-phase);color:var(--schedule-text)}
-.schedule-page .projection-bar.projected{background:repeating-linear-gradient(135deg,var(--schedule-phase) 0 7px,#FFFFFF66 7px 9px);color:var(--schedule-text)}
+.schedule-page .projection-bar.projected{border:1px dashed var(--schedule-phase);background:color-mix(in srgb,var(--schedule-phase) 16%,var(--artemis-white));color:var(--artemis-navy)}
 .schedule-page .schedule-foot{display:flex;align-items:center;gap:9px;margin:9px 0 0;padding:9px 11px;border:1px solid var(--artemis-border);border-radius:7px;background:#EAF3F8;color:var(--artemis-steel);font-size:12px;line-height:1.45}
 .schedule-page .schedule-foot::before{content:"\f05a";font-family:"Font Awesome 5 Free";font-weight:900;color:var(--artemis-steel)}
 .schedule-page .empty-state{padding:28px}
-@media(max-width:1439px){.schedule-page .schedule-filter .filters{grid-template-columns:repeat(4,minmax(0,1fr))}.schedule-page .schedule-filter .filter-actions{grid-column:span 4}}
+@media(max-width:1199px){.schedule-page .schedule-filter .filters{grid-template-columns:repeat(4,minmax(0,1fr))}.schedule-page .schedule-filter .filter-actions{grid-column:span 4}}
 @media(max-width:900px){.schedule-page .schedule-filter .filters{grid-template-columns:repeat(3,minmax(0,1fr))}.schedule-page .schedule-filter .filter-actions{grid-column:span 3}.schedule-page .schedule-scroll{max-height:68vh}}
 @media(max-width:767px){.schedule-page .app-main{padding:16px}.schedule-page .app-topbar{height:62px;padding:0 12px}.schedule-page .dashboard-brand{margin-right:0}.schedule-page .dashboard-brand img{width:98px;height:31px}.schedule-page .account>span:not(.avatar){display:none}.schedule-page .page-heading{margin-bottom:10px}.schedule-page .page-heading h1{font-size:25px}.schedule-page .schedule-filter .filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:11px}.schedule-page .schedule-filter .filter-actions{grid-column:1/-1;flex-wrap:wrap}.schedule-page .schedule-filter .filter-actions .btn{flex:1 1 110px}.schedule-page .schedule{padding:0 7px 8px}.schedule-page .schedule-scroll{max-height:68vh;min-height:0}.schedule-page .projection-legend{gap:8px 12px;padding:8px}.schedule-page .projection-legend>span:nth-last-child(2){margin-left:0;padding-left:0;border-left:0}}
 @media(max-width:420px){.schedule-page .app-main{padding:12px}.schedule-page .page-heading h1{font-size:23px}.schedule-page .schedule-filter .filters{grid-template-columns:1fr}.schedule-page .schedule-filter .filter-actions{display:grid;grid-template-columns:1fr 1fr}.schedule-page .schedule-filter .filter-actions .btn:last-child{grid-column:1/-1}.schedule-page .projection-head,.schedule-page .projection-row{grid-template-columns:180px minmax(calc(51px * var(--month-count)),1fr)}.schedule-page .projection-name{padding:6px 8px}.schedule-page .projection-name a,.schedule-page .projection-name strong{font-size:12px}.schedule-page .projection-row{min-height:48px}.schedule-page .projection-legend{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.schedule-page .projection-row{transition:none}}
+
+/* Published validity is informative; projected replacement never creates workflow records. */
+body.artemis-ui{--artemis-validity:#cde8d4;--artemis-validity-ink:#235b35}
+.schedule .projection-bar.validity,.projection-key.validity{background:var(--artemis-validity);color:var(--artemis-validity-ink)}
+.schedule .projection-name small{white-space:normal}
+
+.schedule .projection-name b.validity-ok{color:var(--artemis-validity-ink)}
+.schedule .projection-name b.validity-alert{color:var(--artemis-red)}
+
+/* Phase matrix: dynamic columns, one scroll surface and reusable activity controls. */
+.matrix-page{min-width:0;--matrix-done:color-mix(in srgb,var(--artemis-cyan) 9%,var(--artemis-white));--matrix-warning:color-mix(in srgb,var(--artemis-gold) 12%,var(--artemis-white))}
+.matrix-page .page-heading{margin-bottom:14px;gap:12px}
+.matrix-page .phase-tabs{margin-bottom:12px;gap:6px;max-width:100%}
+.matrix-page .phase-tabs a{padding:8px 12px;min-height:36px}
+.matrix-page .matrix-panel{margin-bottom:14px}
+.matrix-page .matrix-heading{padding:12px 14px;display:grid;grid-template-columns:minmax(180px,.7fr) minmax(0,2fr);gap:14px;align-items:center}
+.matrix-page .matrix-heading-title h2{font-size:18px}
+.matrix-page .matrix-heading-title .eyebrow{letter-spacing:1px;margin-bottom:3px}
+.matrix-page .matrix-heading-title p{margin:4px 0 0;line-height:1.4}
+.matrix-page .matrix-summary{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.matrix-page .matrix-stat{min-height:64px;padding:10px 12px;gap:8px}
+.matrix-page .matrix-stat strong{font-size:30px}
+.matrix-page .matrix-stat-development{background:var(--artemis-paper);border-color:var(--artemis-border);color:var(--artemis-steel)}
+.matrix-page .matrix-stat-validation,.matrix-page .matrix-stat-ready{background:var(--matrix-warning);border-color:var(--artemis-gold);color:var(--artemis-navy)}
+.matrix-page .filters{display:grid;grid-template-columns:minmax(180px,1.2fr) repeat(3,minmax(120px,1fr)) auto;gap:10px;padding:12px 14px}
+.matrix-page .filters>div{min-width:0;width:auto}
+.matrix-page .filters label{letter-spacing:.4px;margin-bottom:4px}
+body.artemis-ui .matrix-page .filters :is(.form-control,.form-select){width:100%;min-width:0;min-height:36px}
+.matrix-page .filter-actions{display:flex;gap:6px}
+body.artemis-ui .matrix-page .filter-actions .btn{min-height:36px;padding:7px 12px}
+.matrix-page .matrix-notice{padding:8px 14px;background:var(--matrix-warning);font-size:12px;line-height:1.4;border-bottom:1px solid var(--line);color:var(--artemis-steel)}
+.matrix-scroll-hint{padding:7px 14px;font-size:11px;color:var(--artemis-steel);border-bottom:1px solid var(--line)}
+.matrix-scroll-hint i{margin-right:5px}
+.matrix-page .matrix-wrap{max-height:68vh;max-height:68dvh;overflow:auto;overscroll-behavior-x:contain;scrollbar-width:auto;scrollbar-color:var(--artemis-muted) var(--artemis-paper);isolation:isolate}
+.matrix-page .matrix{width:100%;table-layout:auto;color:var(--artemis-navy)}
+.matrix-page .matrix :is(th,td){padding:7px 9px;overflow-wrap:break-word}
+body.artemis-ui .matrix-page .matrix thead th{height:auto;min-width:178px;max-width:220px;padding:10px 9px;font-size:12px;line-height:1.35;font-weight:600;background:var(--artemis-paper);color:var(--artemis-steel);vertical-align:middle}
+.matrix-page .matrix .sticky-name{min-width:250px;max-width:280px;width:260px;background:var(--artemis-white);border-right:2px solid var(--artemis-border)}
+body.artemis-ui .matrix-page .matrix thead .sticky-name{min-width:250px;max-width:280px;background:var(--artemis-paper);z-index:6}
+body.artemis-ui .matrix-page .matrix .map-column{min-width:150px;max-width:180px;font-size:11px}
+body.artemis-ui .matrix-page .matrix .type-column{min-width:68px;max-width:80px}
+body.artemis-ui .matrix-page .matrix .progress-column{min-width:120px;max-width:140px}
+body.artemis-ui .matrix-page .matrix .timing-column{min-width:185px;max-width:200px}
+body.artemis-ui .matrix-page .matrix .actions-column{min-width:210px;max-width:240px}
+.matrix-page .manual-title{font-size:14px;font-weight:600;line-height:1.35;margin-bottom:3px}
+.matrix-page .manual-meta{line-height:1.4}
+.matrix-page .row-activity{font-size:12px}
+.matrix-page .matrix-cell{min-width:178px}
+.matrix-page .activity-controls{display:flex;align-items:center;gap:7px;justify-content:center}
+body.artemis-ui .matrix-page .activity-controls .completion-toggle{flex:0 0 20px;margin:0;width:20px;height:20px;accent-color:var(--artemis-cyan)}
+.matrix-page .matrix-cell .activity-controls .date-entry{flex:1 1 138px;min-width:132px;max-width:180px;margin:0;grid-template-columns:minmax(0,1fr) 30px}
+body.artemis-ui .matrix-page .activity-controls>input[type=date]{margin:0;width:138px;min-height:34px}
+body.artemis-ui .matrix-page .matrix .date-entry .date-text{height:34px;font-size:12px;padding:4px;text-align:left;border-color:var(--control-border);color:var(--artemis-navy)}
+.matrix-page .matrix .date-entry .date-picker{height:34px;color:var(--artemis-steel)}
+.matrix-page .matrix-cell .cell-state{font-size:11px;line-height:1.4;margin-top:3px;white-space:normal}
+body.artemis-ui .matrix-page .matrix td.matrix-cell:not(.done):not(.error){background:var(--artemis-white)}
+body.artemis-ui .matrix-page .matrix td.matrix-cell.done:not(.error){background:var(--matrix-done)}
+body.artemis-ui .matrix-page .matrix td.matrix-cell.error{background:var(--accent-light)}
+body.artemis-ui .matrix-page .matrix thead th.activity-development{border-top:3px solid var(--artemis-steel);border-bottom:1px solid var(--line)}
+body.artemis-ui .matrix-page .matrix thead th.activity-validation{border-top:3px solid var(--artemis-gold);border-bottom:1px solid var(--line)}
+.matrix-page .activity-group-label{font-size:11px;font-weight:400;margin-top:3px}
+.matrix-page .matrix .progress-label{font-size:15px;font-variant-numeric:tabular-nums}
+.matrix-page .progress-track{height:6px;margin-top:4px;background:var(--artemis-border)}
+.matrix-page .matrix .phase-start-container{grid-template-columns:minmax(132px,1fr) 32px;min-width:168px;gap:5px}
+.matrix-page .matrix .phase-start-container>.date-entry{min-width:132px}
+body.artemis-ui .matrix-page .matrix .save-start{min-height:34px}
+.matrix-page .matrix .timing{font-size:11px;line-height:1.4}
+.matrix-page .matrix .warning-label{font-size:11px}
+.matrix-page .matrix .matrix-actions{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:230px;max-width:250px}
+.matrix-page .matrix-secondary-actions{display:flex;flex-wrap:nowrap;gap:4px;width:100%}
+body.artemis-ui .matrix-page .matrix-actions .btn{min-height:30px;padding:5px 7px;font-size:11px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+body.artemis-ui .matrix-page .matrix-actions .btn i{margin:0}
+.matrix-page .matrix-actions .advance{width:auto;flex:1 1 130px}
+.matrix-page .matrix-actions form{margin:0}
+.matrix-page .matrix-actions label{font-size:11px;margin:2px 0 0}
+.matrix-page .matrix-actions>.date-entry{width:100%}
+.matrix-page .matrix .edition-cell{min-width:270px;max-width:310px;padding:7px 9px}
+.matrix-page .matrix .edition-label{font-size:11px;margin:3px 0}
+.matrix-page .matrix .edition-field{margin-bottom:4px}
+.matrix-page .matrix .edition-cell textarea{min-height:48px}
+.matrix-page .matrix-panel>.panel-body{padding:10px 14px}
+.matrix-page .transferred-phase-panel{margin-bottom:12px}
+.matrix-page .transferred-phase-panel .panel-heading{padding:10px 14px;font-size:12px}
+@media(max-width:1200px){.matrix-page .matrix-heading{grid-template-columns:1fr}.matrix-page .filters{grid-template-columns:repeat(2,minmax(0,1fr))}.matrix-page .filter-actions{grid-column:1/-1}}
+@media(max-width:700px){.matrix-page .phase-tabs{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 5px}.matrix-page .phase-tabs a{white-space:nowrap;flex-shrink:0}.matrix-page .matrix-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.matrix-page .matrix-heading{padding:12px}.matrix-page .matrix-stat{min-height:64px;padding:9px}.matrix-page .matrix-stat strong{font-size:28px}.matrix-page .filters{padding:12px;gap:10px}.matrix-page .filters>div:first-of-type{grid-column:1/-1}.matrix-page .filter-actions .btn{flex:1}.matrix-page .matrix .sticky-name,body.artemis-ui .matrix-page .matrix thead .sticky-name{min-width:140px;max-width:150px;width:145px}.matrix-page .manual-title{font-size:13px}.matrix-page .manual-meta{font-size:11px}.matrix-page .matrix-wrap{max-height:72dvh}body.artemis-ui .matrix-page .matrix .date-entry .date-text{font-size:16px}.matrix-page .matrix-cell{min-width:196px}body.artemis-ui .matrix-page .matrix-actions .btn{min-height:36px}.matrix-page .matrix .date-entry .date-picker{width:34px}.matrix-page .matrix-scroll-hint{font-size:11px}}
+.matrix-page .matrix-secondary-actions .btn{white-space:nowrap}
+.matrix-page .matrix-actions .advance{order:0}
+.matrix-page .matrix-actions>.retreat{order:1}
+.matrix-page .matrix-actions>form{order:1}
+.matrix-page .matrix-actions .advance{width:auto;flex:1 1 130px}
+.matrix-page .matrix-actions>form,.matrix-page .matrix-actions>.retreat{order:0}
+
+/* Shared institutional header and accessible account dropdown. */
+body.artemis-ui .app-topbar{height:68px;gap:12px;padding:0 24px;background:linear-gradient(115deg,var(--artemis-navy),var(--artemis-steel),var(--artemis-navy));color:var(--artemis-white);position:relative;z-index:21}
+body.artemis-ui .app-topbar .topbar-context,body.artemis-ui .app-topbar .account-identity small{color:var(--artemis-white)!important}
+body.artemis-ui .app-topbar .app-sidebar-toggle{color:var(--artemis-steel);background:var(--artemis-white);border-color:var(--artemis-border)}
+.user-menu{position:relative;flex-shrink:0}
+.user-menu summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 8px;cursor:pointer;list-style:none;border-radius:7px;color:var(--artemis-white)}
+.user-menu summary::-webkit-details-marker{display:none}
+.user-menu summary:hover,.user-menu[open] summary{background:color-mix(in srgb,var(--artemis-white) 12%,transparent)}
+.user-menu summary>.fa-chevron-down{font-size:10px;margin-left:3px}
+.user-menu .avatar{flex-shrink:0;background:var(--accent-light);color:var(--artemis-red)}
+.user-menu .account-identity{max-width:280px;overflow-wrap:anywhere}
+.user-menu-panel{position:absolute;right:0;top:calc(100% + 8px);width:280px;max-width:calc(100vw - 24px);padding:8px;background:var(--artemis-white);border:1px solid var(--artemis-border);border-radius:10px;box-shadow:0 8px 24px color-mix(in srgb,var(--artemis-navy) 18%,transparent);color:var(--artemis-navy)}
+.user-menu-identity{padding:8px 10px 12px;border-bottom:1px solid var(--artemis-border);margin-bottom:5px;overflow-wrap:anywhere}
+.user-menu-identity strong{display:block;font-size:13px}
+body.artemis-ui .user-menu-identity small{color:var(--artemis-steel)!important;font-size:11px;margin-top:3px}
+.user-menu-panel form{margin:0}
+.user-menu-panel button{display:flex;align-items:center;gap:9px;width:100%;min-height:42px;padding:9px 10px;border:0;border-radius:6px;text-align:left;background:var(--artemis-white);color:var(--artemis-red);font-weight:600;cursor:pointer}
+.user-menu-panel button:hover{background:var(--accent-light)}
+@media(max-width:700px){body.artemis-ui .app-topbar{height:62px;padding:0 12px}.user-menu .account-identity{display:none}.user-menu summary{gap:7px;padding:4px}.user-menu-panel{width:260px}}

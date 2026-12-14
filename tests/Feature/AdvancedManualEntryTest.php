@@ -105,21 +105,21 @@ class AdvancedManualEntryTest extends TestCase
             $this->actor($role);
             $payload = $this->payload($phase) + ['published_on' => today()->toDateString()];
             $this->get(route('manuals.newManual', ['entry_phase' => $phase]))->assertOk()->assertSee('Código del manual');
-            foreach (['AB', 'ABC1', str_repeat('A', 21), 'AB C'] as $invalid) {
+            foreach (['AB', str_repeat('A', 21), 'AB C'] as $invalid) {
                 $this->postJson(route('manuals.store'), $payload + ['code' => $invalid])->assertJsonValidationErrors('code');
             }
-            $this->post(route('manuals.store'), $payload + ['code' => 'ÁBC'])->assertRedirect()->assertSessionHasNoErrors();
+            $this->post(route('manuals.store'), $payload + ['code' => 'CME-33E'])->assertRedirect()->assertSessionHasNoErrors();
             $manual = Manual::latest('id')->firstOrFail();
-            $this->assertSame('ÁBC', $manual->code);
-            $this->get(route('manuals.show', $manual->id))->assertOk()->assertSee('ALTA AISLADA DE PRUEBA · ÁBC');
-            $this->get(route('manuals.editOneManual', $manual->id))->assertOk()->assertSee('value="ÁBC"', false);
+            $this->assertSame('CME-33E', $manual->code);
+            $this->get(route('manuals.show', $manual->id))->assertOk()->assertSee('ALTA AISLADA DE PRUEBA · CME-33E');
+            $this->get(route('manuals.editOneManual', $manual->id))->assertOk()->assertSee('value="CME-33E"', false);
 
             unset($payload['entry_phase']);
             $url = route('manuals.updateOneManual', $manual->id);
             $this->put($url, $payload + ['version' => 0])->assertRedirect()->assertSessionHasNoErrors();
-            $this->assertSame('ÁBC', $manual->fresh()->code);
-            $this->put($url, $payload + ['version' => 1, 'code' => 'Nuevo'])->assertRedirect()->assertSessionHasNoErrors();
-            $this->assertSame('Nuevo', $manual->fresh()->code);
+            $this->assertSame('CME-33E', $manual->fresh()->code);
+            $this->put($url, $payload + ['version' => 1, 'code' => 'Nuevo/42'])->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertSame('Nuevo/42', $manual->fresh()->code);
             $this->put($url, $payload + ['version' => 2, 'code' => ''])->assertRedirect()->assertSessionHasNoErrors();
             $this->assertNull($manual->fresh()->code);
         }

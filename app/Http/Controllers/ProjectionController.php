@@ -14,24 +14,24 @@ use Illuminate\Http\Request;
 
 class ProjectionController extends Controller
 {
-    public function index(Request $request, DashboardQuery $dashboard, PhaseDurationService $durations, ManualProjection $projection)
+    public function index(Request $request, DashboardQuery $dashboard, PhaseDurationService $durations, ManualProjection $projection, \App\Services\PublishedManualValidity $validity)
     {
         $filters = $request->validate([
             'category' => ['nullable', 'integer'], 'subcategory' => ['nullable', 'integer'],
             'q' => ['nullable', 'string', 'max:250'], 'map' => ['nullable', 'integer'],
             'type' => ['nullable', 'integer'], 'classification' => ['nullable', 'in:generated,update,unknown'],
-            'phase' => ['nullable', 'in:planning,research,experimentation,edition,cgft'],
+            'phase' => ['nullable', 'in:planning,research,experimentation,edition,cgft,published,process'],
             'year' => ['nullable', 'integer', 'between:2000,2200'], 'start_month' => ['nullable', 'integer', 'between:1,12'],
-            'months' => ['nullable', 'integer', 'between:1,24'],
+            'months' => ['nullable', 'integer', 'between:1,60'],
         ]);
-        $query = $dashboard->query($request)->where('manuals.is_published', false);
+        $query = $dashboard->query($request);
         if ($request->filled('category')) {
             $query->whereHas('subcategory', fn ($q) => $q->where('doctrine_category_id', $filters['category']));
         }
         if ($request->filled('subcategory')) {
             $query->where('doctrine_subcategory_id', $filters['subcategory']);
         }
-        $manuals = $query->with(['manualType.doctrinalMap', 'subcategory.category', 'manualPhase', 'phaseStates'])
+        $manuals = $query->with(['manualType.doctrinalMap', 'subcategory.category', 'manualPhase', 'phaseStates', 'manualPhaseSuphases.catalogSubphase'])
             ->orderBy('manual_name')->orderBy('id')->get();
         $values = $durations->all();
         $year = (int) ($filters['year'] ?? today()->year);
@@ -39,8 +39,10 @@ class ProjectionController extends Controller
         $months = (int) ($filters['months'] ?? 12);
         $rangeStart = today()->copy()->setDate($year, $month, 1)->startOfMonth();
         $calendar = collect(range(0, $months - 1))->map(fn ($i) => $rangeStart->copy()->addMonthsNoOverflow($i));
-        $rows = $manuals->map(function ($manual) use ($projection, $values, $rangeStart, $months) {
-            $plan = $projection->build($manual, $values, today());
+        $rows = $manuals->map(function ($manual) use ($projection, $validity, $values, $rangeStart, $months) {
+            $plan = $manual->is_published
+                ? $validity->build($manual, today())
+                : $projection->build($manual, $values, today());
             $sub = $manual->subcategory;
             $type = $manual->manualType;
             $bars = [];
@@ -51,9 +53,10 @@ class ProjectionController extends Controller
                     $bars[] = $phase + ['left' => $left, 'endPos' => $end];
                 }
             }
-            $status = ! $plan['start'] ? 'Sin inicio conocido' : ($plan['late'] ? 'Fase vencida' : ($plan['example'] ? 'Ejemplo' : ''));
+            $status = $manual->is_published ? $plan['status'] : (! $plan['start'] ? 'Sin inicio conocido' : ($plan['late'] ? 'Fase vencida' : ($plan['example'] ? 'Ejemplo' : '')));
 
             return [
+                'validity' => $manual->is_published ? $plan : null,
                 'manual' => $manual, 'bars' => $bars, 'status' => $status,
                 'map' => $type->doctrinalMap?->name ?? 'Sin mapa',
                 'path' => [$type->code, $sub?->category?->name ?? 'Sin categoría', $sub?->name ?? 'Sin subcategoría'],
@@ -72,7 +75,7 @@ class ProjectionController extends Controller
                 $categories->firstWhere('id', $request->integer('category'))?->name,
                 $categories->flatMap->subcategories->firstWhere('id', $request->integer('subcategory'))?->name,
                 (Manual::CLASSIFICATIONS + ['unknown' => 'Sin información'])[$filters['classification'] ?? ''] ?? null,
-                $phases->firstWhere('slug', $filters['phase'] ?? '')?->phase_name,
+                ($filters['phase'] ?? '') === 'published' ? 'Publicados' : $phases->firstWhere('slug', $filters['phase'] ?? '')?->phase_name,
             ], fn ($label) => $label !== null && $label !== '');
 
             return Pdf::loadView('report.schedule', $data + ['labels' => $labels])

@@ -18,9 +18,7 @@
         @can('dashboard.view')<a @if(request()->routeIs('dashboard')) class="active" aria-current="page" @endif href="{{ route('dashboard') }}" aria-label="Panel general" title="Panel general"><i class="fas fa-chart-pie" aria-hidden="true"></i><span class="app-nav-label">Panel general</span></a>@endcan
         @can('dashboard.view')<a @if(request()->routeIs('dashboard.history')) class="active" aria-current="page" @endif href="{{ route('dashboard.history') }}" aria-label="Productividad histórica" title="Productividad histórica"><i class="fas fa-history" aria-hidden="true"></i><span class="app-nav-label">Productividad histórica</span></a>@endcan
         @can('dashboard.view')<a @if(request()->routeIs('dashboard.schedule')) class="active" aria-current="page" @endif href="{{ route('dashboard.schedule') }}" aria-label="Cronograma" title="Cronograma"><i class="fas fa-calendar-alt" aria-hidden="true"></i><span class="app-nav-label">Cronograma</span></a>@endcan
-        @if(auth()->user()->is_active && auth()->user()->hasRole('admin'))<a @if(request()->routeIs('references.*')) class="active" aria-current="page" @endif href="{{ route('references.index') }}" aria-label="Consistencia por mapa" title="Consistencia por mapa"><i class="fas fa-balance-scale" aria-hidden="true"></i><span class="app-nav-label">Consistencia por mapa</span></a>@endif
         @can('viewAny', App\Models\Manual::class)<a @if(request()->routeIs('manuals.*')) class="active" aria-current="page" @endif href="{{ route('manuals.index') }}" aria-label="Matriz de manuales" title="Matriz de manuales"><i class="fas fa-th" aria-hidden="true"></i><span class="app-nav-label">Matriz de manuales</span></a>@endcan
-        @can('reports.view')<a href="{{ route('reports.manuals') }}" aria-label="Descargar reporte" title="Descargar reporte"><i class="fas fa-file-pdf" aria-hidden="true"></i><span class="app-nav-label">Descargar reporte</span></a>@endcan
         @can('users.manage')<div class="nav-caption">ADMINISTRACIÓN</div><a @if(request()->routeIs('users.*')) class="active" aria-current="page" @endif href="{{ route('users.index') }}" aria-label="Usuarios y roles" title="Usuarios y roles"><i class="fas fa-users" aria-hidden="true"></i><span class="app-nav-label">Usuarios y roles</span></a>@endcan
         @if(auth()->user()->is_active && auth()->user()->hasRole('admin'))
             <a @if(request()->routeIs('catalog.*')) class="active" aria-current="page" @endif href="{{ route('catalog.index') }}" aria-label="Catálogo doctrinario" title="Catálogo doctrinario"><i class="fas fa-sitemap" aria-hidden="true"></i><span class="app-nav-label">Catálogo doctrinario</span></a>
@@ -32,7 +30,10 @@
 </aside>
 <button class="app-sidebar-backdrop" type="button" data-sidebar-backdrop aria-label="Cerrar menú" hidden></button>
 <div class="app-workspace">
-    <header class="app-topbar"><div class="app-topbar-start">@hasSection('page-class')<a class="dashboard-brand" href="{{ route('dashboard') }}"><img src="{{ asset('imagenes/Logo_pequeño.png') }}" alt="ARTEMIS"></a>@endif<button class="app-sidebar-toggle" type="button" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="true" aria-label="Contraer menú" title="Contraer menú"><i class="fas fa-bars" aria-hidden="true"></i></button><span class="topbar-context">CEDMFT <span>/</span> Sistema de doctrina</span></div><div class="account"><span class="avatar">{{ mb_substr(auth()->user()->name, 0, 1) }}</span><span>{{ auth()->user()->name }}<small>{{ auth()->user()->getRoleNames()->join(' · ') ?: 'Sin acceso' }}</small></span><form method="POST" action="{{ route('logout') }}">@csrf<button class="icon-button" aria-label="Cerrar sesión" title="Cerrar sesión"><i class="fas fa-sign-out-alt" aria-hidden="true"></i></button></form></div></header>
+    <header class="app-topbar"><div class="app-topbar-start"><button class="app-sidebar-toggle" type="button" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="true" aria-label="Contraer menú" title="Contraer menú"><i class="fas fa-bars" aria-hidden="true"></i></button><span class="topbar-context">DEDMT <span>/</span> Sistema Integrado de Gestión de Proyectos Doctrinarios</span></div><details class="account user-menu" data-user-menu>
+        <summary aria-label="Menú de usuario" aria-controls="user-menu-panel"><span class="avatar">{{ mb_substr(auth()->user()->name, 0, 1) }}</span><span class="account-identity">{{ auth()->user()->name }}<small>{{ auth()->user()->getRoleNames()->join(' · ') ?: 'Sin acceso' }}</small></span><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+        <div class="user-menu-panel" id="user-menu-panel"><div class="user-menu-identity"><strong>{{ auth()->user()->name }}</strong><small>{{ auth()->user()->getRoleNames()->join(' · ') ?: 'Sin acceso' }}</small></div><form method="POST" action="{{ route('logout') }}">@csrf<button type="submit"><i class="fas fa-sign-out-alt" aria-hidden="true"></i> Cerrar sesión</button></form></div>
+    </details></header>
     <main id="main" class="app-main">
         @yield('content')
     </main>
@@ -46,6 +47,7 @@
 @if(request()->routeIs('manuals.index', 'manuals.newManual', 'manuals.editOneManual', 'dashboard.history'))
 <script src="{{ asset('js/date-entry.js') }}?v={{ filemtime(public_path('js/date-entry.js')) }}" defer></script>
 @endif
+<script src="{{ asset('js/user-menu.js') }}?v={{ filemtime(public_path('js/user-menu.js')) }}" defer></script>
 @stack('scripts')
 <script src="{{ asset('js/filter-selects.js') }}?v={{ filemtime(public_path('js/filter-selects.js')) }}" defer></script>
 </body>

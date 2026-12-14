@@ -40,14 +40,12 @@
         row.dataset.confirming = '1';
         const title = row.querySelector('.manual-title').textContent.trim();
         const published = table.dataset.phase === 'cgft';
-        const publicationDate = row.querySelector('.publication-date');
-        if (published && (!publicationDate?.value || !publicationDate.checkValidity())) { row.dataset.confirming = ''; notice('Registra una fecha de publicación válida.', true); return; }
         try {
             if (await window.ArtemisAlerts.confirm(published
                 ? `Se publicará el manual «${title}». ¿Deseas continuar?`
                 : `El manual «${title}» pasará de ${table.dataset.phaseName} a ${table.dataset.nextPhase}. ¿Deseas continuar?`,
                 published ? 'Confirmar publicación' : 'Confirmar cambio de fase', published ? 'Publicar manual' : 'Cambiar fase')) {
-                save(row, {action:'advance', confirmed:true, ...(published ? {published_on:publicationDate.value} : {})});
+                save(row, {action:'advance', confirmed:true});
             }
         } finally { row.dataset.confirming = ''; }
     };

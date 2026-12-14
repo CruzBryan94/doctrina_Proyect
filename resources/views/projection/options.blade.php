@@ -25,7 +25,7 @@
 </select></div>
 <div><label for="schedule-year">Año</label><input class="form-control" id="schedule-year" name="year" type="number" min="2000" max="2200" required value="{{ $year }}"></div>
 <div><label for="schedule-size">Período</label><select class="form-select" id="schedule-size" name="months">
-@foreach(array_unique([6,12,18,24,$months]) as $option)<option value="{{ $option }}" @selected($months===$option)>{{ $option }} meses</option>@endforeach
+@foreach(array_unique([6,12,18,24,60,$months]) as $option)<option value="{{ $option }}" @selected($months===$option)>{{ $option }} meses</option>@endforeach
 </select></div>
 @push('scripts')
 <script>

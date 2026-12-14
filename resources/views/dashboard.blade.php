@@ -2,6 +2,7 @@
 @section('title', 'Panel general')
 @section('page-class', 'dashboard-page')
 @section('content')
+@inject('publishedValidity', 'App\Services\PublishedManualValidity')
 <div class="page-heading"><div><div class="eyebrow">Situación actual</div><h1>Control de generación de doctrina</h1><p class="page-subtitle">Manuales activos por fase y mapa. Los publicados se cuentan por separado.</p></div><a class="btn btn-outline-success" href="{{ route('reports.manuals',request()->except('page')) }}"><i class="fas fa-download" aria-hidden="true"></i> Exportar selección a PDF</a></div>
 @include('partials.dashboard-tabs')
 <div class="panel">
@@ -65,8 +66,10 @@
 @else
 <strong>{{ number_format($manual->progress(),2,',','.') }} %</strong><div class="progress-track"><span style="width:{{ $manual->progress() }}%"></span></div>
 @endif
-</td><td>{{ $time['total_days'] === null ? 'Sin inicio conocido' : $time['total_days'].' días' }} @if($time['research_overdue'])<span class="warning-label">Más de un año calendario desde Investigación</span>@endif</td><td class="{{ $time['phase_overdue'] ? 'overdue' : '' }}">{{ $time['phase_days']===null ? 'Sin inicio registrado' : $time['phase_days'].' días' }} @if($time['phase_overdue'])<span class="warning-label">Más de {{ $time['phase_duration_months'] }} meses en esta fase</span>@endif @if($manual->is_published)<span class="manual-meta">{{ $manual->published_on?->isFuture() ? 'Publicación futura declarada' : 'Fecha declarada' }}: {{ $manual->published_on?->format('d/m/Y') ?? 'Sin información' }}{{ $manual->published_on?->isFuture() ? ' · tiempos hasta hoy' : '' }}
-</span>
+</td><td>{{ $time['total_days'] === null ? 'Sin inicio conocido' : $time['total_days'].' días' }} @if($time['research_overdue'])<span class="warning-label">Más de un año calendario desde Investigación</span>@endif</td><td class="{{ $time['phase_overdue'] ? 'overdue' : '' }}">@if($manual->is_published)
+{{ $publishedValidity->remainingMessage($manual, today()) }}
+@else
+{{ $time['phase_days']===null ? 'Sin inicio registrado' : $time['phase_days'].' días' }} @if($time['phase_overdue'])<span class="warning-label">Más de {{ $time['phase_duration_months'] }} meses en esta fase</span>@endif
 @endif</td></tr>
 @empty<tr><td colspan="7" class="empty-state">No hay manuales para estos filtros.</td></tr>@endforelse
 </tbody></table></div><div class="panel-body">{{ $manuals->links('partials.dashboard-pagination') }}</div></div>

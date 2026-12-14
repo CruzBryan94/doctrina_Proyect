@@ -53,7 +53,7 @@ class ManualRequest extends FormRequest
 
         return [
             'manual_name' => ['required', 'string', 'max:250'],
-            'code' => ['sometimes', 'nullable', 'string', 'min:3', 'max:20', 'regex:/\A\p{L}+\z/u'],
+            'code' => ['sometimes', 'nullable', 'string', 'min:3', 'max:20', 'regex:/\A[\p{L}\p{M}\p{N}\p{P}\p{S}]+\z/u'],
             'classification' => [$this->route('id') ? 'sometimes' : 'required', Rule::in(array_keys(\App\Models\Manual::CLASSIFICATIONS))],
             'entry_phase' => [$this->route('id') ? 'prohibited' : 'sometimes', Rule::in(['planning', 'research', 'experimentation', 'edition', 'cgft', 'published'])],
             'phase_started_on' => ['sometimes', 'nullable', 'date_format:Y-m-d', Rule::when($this->filled('process_started_on'), 'after_or_equal:process_started_on')],
@@ -82,7 +82,7 @@ class ManualRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['code.regex' => 'El código del manual solo puede contener letras.'];
+        return ['code.regex' => 'El código admite letras, números y caracteres especiales, sin espacios.'];
     }
 
     public function attributes(): array

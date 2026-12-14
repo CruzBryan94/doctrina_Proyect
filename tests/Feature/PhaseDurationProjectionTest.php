@@ -159,7 +159,7 @@ class PhaseDurationProjectionTest extends TestCase
         $this->get(route('phase-durations.index'))->assertOk()->assertSee('Duración global por fase')->assertSee('1–120');
         $this->get(route('dashboard.schedule'))->assertOk()->assertSee('Cronograma mensual')->assertSee('CON INICIO')->assertSee('SIN INICIO CONOCIDO')
             ->assertSee('projection-bar phase-experimentation actual', false)->assertSee('projection-bar phase-experimentation projected', false)
-            ->assertDontSee('PUBLICADO FUTURO')->assertDontSee('value="published"', false);
+            ->assertSee('PUBLICADO FUTURO')->assertSee('value="published"', false);
         $this->get(route('dashboard.schedule', ['year' => 2027, 'start_month' => 10, 'months' => 6, 'q' => 'Con inicio']))
             ->assertOk()->assertViewHas('calendar', fn ($calendar) => $calendar->count() === 6
                 && $calendar->first()->format('Y-m') === '2027-10' && $calendar->last()->format('Y-m') === '2028-03')

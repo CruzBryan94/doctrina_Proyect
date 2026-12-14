@@ -173,7 +173,7 @@ class ManualWorkflow
                 $manual->published_on = null;
             } else {
                 $this->requireConfirmation($data);
-                $this->advanceIfComplete($manual, true, $data['published_on'] ?? null);
+                $this->advanceIfComplete($manual, true);
             }
             $this->synchronizeSubstates($manual);
             $manual->lock_version++;
@@ -201,7 +201,7 @@ class ManualWorkflow
         });
     }
 
-    private function advanceIfComplete(Manual $manual, bool $explicit = false, ?string $publicationDate = null): void
+    private function advanceIfComplete(Manual $manual, bool $explicit = false): void
     {
         $phase = $manual->manualPhase;
         $rows = $manual->manualPhaseSuphases->where('manual_phases_id', $phase->id);
@@ -236,7 +236,11 @@ class ManualWorkflow
         }
         if ($phase->slug === 'cgft') {
             $manual->is_published = true;
-            $manual->published_on = $publicationDate ?? $rows->max('completation_date')->toDateString();
+            $legalized = $rows->first(fn ($row) => $row->catalogSubphase->activity_key === 'cgft.2');
+            if (! $legalized?->completation_date) {
+                throw ValidationException::withMessages(['published_on' => 'Registra la fecha de Legalizado antes de publicar.']);
+            }
+            $manual->published_on = $legalized->completation_date->toDateString();
         } else {
             $next = ManualPhase::where('position', '>', $phase->position)->orderBy('position')->firstOrFail();
             $manual->manual_phases_id = $next->id;
