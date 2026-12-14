@@ -2,73 +2,56 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\MilitaryUnit;
-
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class MilitaryUnitController extends Controller
 {
     public function index()
     {
-        $militaryUnits = MilitaryUnit::leftJoin('manual_military_units as MU','military_units.id', '=', 'MU.military_units_id')
-        ->select(
-            'military_units.id',
-            'military_units.unit_name',
-            'military_units.unit_acronym',
-            DB::raw('COUNT(MU.id) as manuals')
-        )
-        ->groupBy(
-            'military_units.id',
-            'military_units.unit_name',
-            'military_units.unit_acronym',
-        )->orderBy('military_units.unit_name')
-        ->get();
+        $militaryUnits = MilitaryUnit::query()
+            ->select('military_units.*')
+            ->selectSub(fn ($query) => $query->from('manual_military_units')
+                ->selectRaw('COUNT(DISTINCT manuals_id)')
+                ->whereColumn('military_units_id', 'military_units.id'), 'manuals')
+            ->orderBy('unit_name')->get();
 
         return view('committees.military_units.index', compact('militaryUnits'));
     }
 
     public function newMilitaryUnit()
     {
-        return view('committees.military_units.create');
+        return view('committees.military_units.form', ['militaryUnit' => new MilitaryUnit]);
+    }
+
+    public function edit(int $id)
+    {
+        return view('committees.military_units.form', ['militaryUnit' => MilitaryUnit::findOrFail($id)]);
     }
 
     public function store(Request $request)
     {
-        try{
-            $militaryUnit = new MilitaryUnit();
-            $militaryUnit->fill($request->all());
-            $militaryUnit->save();
+        $data = $this->validatedUnit($request);
+        DB::transaction(fn () => MilitaryUnit::create($data));
 
-            return redirect()->route('militaryUnits.index')->with('success', 'Unidad militar creada correctamente');
-        } catch (\Exception $e) {
-            return redirect()->route('militaryUnits.index')->with('error', 'Error al crear la unidad militar');
-        }
-    }
-
-    public function edit( $id)
-    {
-        $militaryUnit = MilitaryUnit::find($id);
-        return view('committees.military_units.edit', compact('militaryUnit'));
+        return redirect()->route('militaryUnits.index')->with('success', 'Unidad militar creada correctamente');
     }
 
     public function update(Request $request)
     {
-        try {
-            $military_unit = MilitaryUnit::find($request->id);
-            $military_unit->fill($request->all());
-            $military_unit->save();
+        $request->validate(['id' => ['required', 'integer']]);
+        $data = $this->validatedUnit($request);
+        DB::transaction(fn () => MilitaryUnit::lockForUpdate()->findOrFail($request->integer('id'))->update($data));
 
-            return redirect()->route('militaryUnits.index')->with('success', 'Unidad militar actualizada correctamente');
-        } catch (\Exception $e) {
-            return redirect()->route('militaryUnits.index')->with('error', 'Error al actualizar la unidad militar');
-        }
+        return redirect()->route('militaryUnits.index')->with('success', 'Unidad militar actualizada correctamente');
     }
 
-    public function destroy(MilitaryUnit $military_unit)
+    private function validatedUnit(Request $request): array
     {
-        $military_unit->delete();
-
-        return redirect()->route('military_units.index');
+        return $request->validate([
+            'unit_name' => ['required', 'string', 'max:150'],
+            'unit_acronym' => ['required', 'string', 'max:10'],
+        ], [], ['unit_name' => 'nombre de la unidad', 'unit_acronym' => 'abreviatura']);
     }
 }
