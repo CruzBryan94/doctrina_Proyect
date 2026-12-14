@@ -86,6 +86,54 @@
         query.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); clearTimeout(timer); load(); } });
         clear.addEventListener('click', () => { query.value = ''; search(); query.focus(); });
         more.addEventListener('click', () => load(page + 1));
+        const add = picker.querySelector('.assignment-add');
+        if (add) {
+            const dialog = document.getElementById(add.getAttribute('aria-controls'));
+            const form = dialog.querySelector('form');
+            const submit = form.querySelector('[type="submit"]');
+            const cancel = form.querySelector('.assignment-cancel');
+            const feedback = form.querySelector('.assignment-create-error');
+            add.hidden = false;
+            add.addEventListener('click', () => {
+                feedback.textContent = '';
+                dialog.showModal();
+            });
+            cancel.addEventListener('click', () => dialog.close());
+            dialog.addEventListener('cancel', event => {
+                if (submit.disabled) event.preventDefault();
+            });
+            dialog.addEventListener('close', () => add.focus());
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (submit.disabled) return;
+                submit.disabled = cancel.disabled = true;
+                feedback.textContent = '';
+                const timeout = new AbortController();
+                const timer = setTimeout(() => timeout.abort(), 20000);
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        headers: {Accept: 'application/json'},
+                        body: new FormData(form),
+                        signal: timeout.signal
+                    });
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(Object.values(data.errors || {}).flat().join(' ') || 'No se pudo guardar el registro.');
+                    selected.set(String(data.id), data);
+                    renderSelected();
+                    load();
+                    form.reset();
+                    dialog.close();
+                } catch (error) {
+                    feedback.textContent = error.name === 'AbortError'
+                        ? 'La conexión tardó demasiado. Busca el registro antes de reintentar.'
+                        : error.message;
+                } finally {
+                    clearTimeout(timer);
+                    submit.disabled = cancel.disabled = false;
+                }
+            });
+        }
         renderSelected(); load();
     });
 })();

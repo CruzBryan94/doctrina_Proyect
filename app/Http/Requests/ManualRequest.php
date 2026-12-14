@@ -11,6 +11,11 @@ class ManualRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
+        $name = $this->input('manual_name');
+        if (is_string($name)) {
+            $this->merge(['manual_name' => mb_strtoupper($name, 'UTF-8')]);
+        }
+
         foreach (['members', 'units'] as $group) {
             $values = $this->input($group, []);
             if ($group === 'units') {
@@ -50,7 +55,7 @@ class ManualRequest extends FormRequest
             'manual_name' => ['required', 'string', 'max:250'],
             'classification' => [$this->route('id') ? 'sometimes' : 'required', Rule::in(array_keys(\App\Models\Manual::CLASSIFICATIONS))],
             'entry_phase' => [$this->route('id') ? 'prohibited' : 'sometimes', Rule::in(['planning', 'research', 'experimentation', 'edition', 'cgft', 'published'])],
-            'phase_started_on' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today', Rule::when($this->filled('process_started_on'), 'after_or_equal:process_started_on')],
+            'phase_started_on' => ['sometimes', 'nullable', 'date_format:Y-m-d', Rule::when($this->filled('process_started_on'), 'after_or_equal:process_started_on')],
             'published_on' => [$this->input('entry_phase') === 'published' ? 'required' : 'sometimes', 'date_format:Y-m-d'],
             'observations' => ['nullable', 'string', 'max:255'],
             'doctrinal_map_id' => ['required', 'integer', 'exists:doctrinal_maps,id'],
@@ -59,7 +64,7 @@ class ManualRequest extends FormRequest
             'manual_types_id' => ['required', 'integer', Rule::exists('manual_types', 'id')->where('doctrinal_map_id', $this->input('doctrinal_map_id'))],
             'research_advances' => ['required', 'integer', 'between:2,6'],
             'experimentation_advances' => ['required', 'integer', $legacyCount ? Rule::in([$manual->experimentation_advances]) : 'between:2,5'],
-            'process_started_on' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'process_started_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'version' => [$this->route('id') ? 'required' : 'sometimes', 'integer', 'min:0'],
             'members' => ['sometimes', 'array:1,2,3,4'],
             'members.*' => ['array'],

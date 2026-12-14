@@ -59,6 +59,64 @@ class AdvancedManualEntryTest extends TestCase
         $this->assertDatabaseCount('manual_events', 3);
     }
 
+    public function test_phase_operators_can_add_and_assign_individual_catalog_entries(): void
+    {
+        $member = [
+            'surnames' => 'Muñoz Pérez', 'given_names' => 'María José',
+            'grades_id' => 1, 'identification' => '0001234567',
+        ];
+        $unit = ['unit_name' => 'Unidad de instrucción', 'unit_acronym' => 'udi'];
+        $memberUrl = route('manuals.assignment-members.store');
+        $unitUrl = route('manuals.assignment-units.store');
+        foreach (['supervisor', 'none', 'edición'] as $role) {
+            $this->actor($role);
+            $this->postJson($memberUrl, $member)->assertForbidden();
+            $this->postJson($unitUrl, $unit)->assertForbidden();
+        }
+
+        $this->actor('investigador');
+        $this->get(route('manuals.newManual', ['entry_phase' => 'research']))->assertOk()
+            ->assertSee('Agregar integrante')->assertSee('Agregar unidad');
+        $this->postJson($memberUrl, array_merge($member, ['grades_id' => 999]))->assertJsonValidationErrors('grades_id');
+        $personId = $this->postJson($memberUrl, $member)->assertCreated()->json('id');
+        $this->postJson($memberUrl, $member)->assertJsonValidationErrors('identification');
+        $this->assertDatabaseHas('committee_members', [
+            'id' => $personId, 'full_name' => 'MUÑOZ PÉREZ MARÍA JOSÉ', 'identification' => '0001234567',
+        ]);
+
+        $this->actor('experimentador');
+        $unitId = $this->postJson($unitUrl, $unit)->assertCreated()->json('id');
+        $this->assertDatabaseHas('military_units', ['id' => $unitId, 'unit_name' => 'UNIDAD DE INSTRUCCIÓN', 'unit_acronym' => 'UDI']);
+        $this->postJson(route('members.import.commit'), ['token' => 'test'])->assertForbidden();
+        $this->post(route('manuals.store'), $this->payload() + [
+            'members' => [3 => [$personId]],
+            'units' => [3 => [$unitId]],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('manual_committee_members', ['committee_members_id' => $personId, 'committee_type_id' => 3]);
+        $this->assertDatabaseHas('manual_military_units', ['military_units_id' => $unitId, 'committee_type_id' => 3]);
+    }
+
+    public function test_future_process_and_phase_starts_report_zero_elapsed_days(): void
+    {
+        $this->actor('investigador');
+        $processStart = today()->addDays(2)->toDateString();
+        $phaseStart = today()->addDays(3)->toDateString();
+        $this->post(route('manuals.store'), array_replace($this->payload('research'), [
+            'manual_name' => 'Manual de instrucción',
+            'process_started_on' => $processStart,
+            'phase_started_on' => $phaseStart,
+        ]))->assertRedirect()->assertSessionHasNoErrors();
+        $manual = Manual::first()->load(ManualWorkflow::RELATIONS);
+        $this->assertSame('MANUAL DE INSTRUCCIÓN', $manual->manual_name);
+        $this->assertSame($processStart, $manual->process_started_on->toDateString());
+        $this->assertSame($phaseStart, $manual->currentStart()->toDateString());
+        $this->assertSame(0, $manual->timing()['phase_days']);
+        $this->assertSame(0, $manual->timing()['total_days']);
+        $this->patchJson(route('manuals.activity', $manual->id), [
+            'action' => 'start', 'started_on' => today()->addDays(4)->toDateString(), 'version' => 0,
+        ])->assertOk()->assertJsonPath('timing.phase_days', 0);
+    }
+
     public function test_future_published_entry_is_immediate_and_preserves_previous_publication_as_separate_record(): void
     {
         $this->actor('publicados');

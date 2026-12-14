@@ -212,7 +212,7 @@
         if (!row) return;
         if (event.target.closest('.save-start')) {
             const date = row.querySelector('.phase-start');
-            if (!date.value || !date.checkValidity()) { notice('Registra una fecha de inicio válida, sin superar la fecha actual.', true); return; }
+            if (!date.value || !date.checkValidity()) { notice('Registra una fecha de inicio válida.', true); return; }
             save(row, {action:'start', started_on:date.value});
         }
         if (event.target.closest('.retreat')) {

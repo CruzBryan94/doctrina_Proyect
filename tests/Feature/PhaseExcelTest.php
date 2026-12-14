@@ -95,9 +95,10 @@ class PhaseExcelTest extends TestCase
             $this->manual($phase, '=2+2 & prueba');
             [$summary, $sheet] = $this->sheets($phase->slug);
             $this->assertStringContainsString('AVERAGE(Seguimiento!', $summary);
-            $this->assertStringContainsString('=2+2 &amp; prueba</t>', $sheet);
+            $this->assertStringContainsString('=2+2 &amp; PRUEBA</t>', $sheet);
             $this->assertStringContainsString('r="B204" s="5"><f>', $sheet);
             $this->assertStringContainsString('dataValidations', $sheet);
+            $this->assertStringContainsString('sqref="D4:D204"><formula1>1</formula1><formula2>2958465</formula2>', $sheet);
             $this->assertStringContainsString($phase->catalogSubphases->first()->activity_key, $sheet);
         }
     }
@@ -127,13 +128,13 @@ class PhaseExcelTest extends TestCase
         [, $tracking, $history, $tasks] = $this->sheets('research');
         $this->assertStringContainsString('ACCIÓN DECISIVA', $tracking);
         $this->assertStringContainsString('MANIOBRA', $tracking);
-        $this->assertStringContainsString('Integrante local', $tracking);
+        $this->assertStringContainsString('INTEGRANTE LOCAL', $tracking);
         $this->assertStringContainsString($unit->unit_name, html_entity_decode($tracking));
-        $this->assertSame(2, substr_count($history, '>Transferido</t>'));
+        $this->assertSame(2, substr_count($history, '>TRANSFERIDO</t>'));
         $this->assertStringContainsString('research.1</t>', $tasks);
         $this->assertStringContainsString('Anterior</t>', $tasks);
-        $this->assertStringNotContainsString('Transferido', $tracking);
-        foreach (['Nota externa', 'Integrante externo', 'Excluido', 'experimentation.1'] as $secret) {
+        $this->assertStringNotContainsString('TRANSFERIDO', $tracking);
+        foreach (['Nota externa', 'INTEGRANTE EXTERNO', 'EXCLUIDO', 'experimentation.1'] as $secret) {
             $this->assertStringNotContainsString($secret, $tracking.$history.$tasks);
         }
     }

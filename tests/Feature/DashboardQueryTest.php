@@ -91,7 +91,7 @@ class DashboardQueryTest extends TestCase
         $this->get(route('dashboard'))
             ->assertOk()->assertSee('Situación actual')->assertSee('Clasificación')
             ->assertSee('Manuales por fase')->assertSee('Manuales por mapa')
-            ->assertSee('Publicado futuro')->assertSee('application/json');
+            ->assertSee('PUBLICADO FUTURO')->assertSee('application/json');
         $this->assertNotSame($process->id, $published->id);
     }
 
@@ -142,10 +142,10 @@ class DashboardQueryTest extends TestCase
     public function test_dashboard_and_pdf_render_publication_filter_without_observations(): void
     {
         $this->manual('cgft', ['manual_name' => 'Publicación visible', 'is_published' => true, 'published_on' => today()->addYear(), 'observations' => 'Nota reservada fuera del reporte']);
-        $this->get(route('dashboard', ['phase' => 'published']))->assertOk()->assertSee('Publicación visible')->assertDontSee('Nota reservada fuera del reporte');
+        $this->get(route('dashboard', ['phase' => 'published']))->assertOk()->assertSee('PUBLICACIÓN VISIBLE')->assertDontSee('Nota reservada fuera del reporte');
         $request = Request::create('/reports/manuals', 'GET', ['phase' => 'published']);
         $view = view('report.dashboardPDF', app(DashboardController::class)->data($request, true))->render();
-        $this->assertStringContainsString('Publicación visible', $view);
+        $this->assertStringContainsString('PUBLICACIÓN VISIBLE', $view);
         $this->assertStringNotContainsString('Nota reservada fuera del reporte', $view);
         $this->get(route('reports.manuals', ['phase' => 'published']))->assertOk()->assertHeader('content-type', 'application/pdf');
     }

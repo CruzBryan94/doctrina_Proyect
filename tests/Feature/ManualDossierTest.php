@@ -63,7 +63,7 @@ class ManualDossierTest extends TestCase
         $manual = $this->manual();
         foreach (['planificador', 'investigador', 'edición', 'cgft', 'publicados', 'supervisor'] as $role) {
             $this->actor([$role]);
-            $this->get(route('manuals.show', $manual))->assertOk()->assertSee('Manual de ficha individual')
+            $this->get(route('manuals.show', $manual))->assertOk()->assertSee('MANUAL DE FICHA INDIVIDUAL')
                 ->assertSee('Antecedentes no acreditados')->assertDontSee('Editar datos del manual')->assertDontSee('Registrar seguimiento');
         }
         $this->actor(['experimentador']);
@@ -126,7 +126,7 @@ class ManualDossierTest extends TestCase
         $row = $manual->manualPhaseSuphases()->whereHas('catalogSubphase', fn ($query) => $query->where('activity_key', 'edition.editorial-layout'))->firstOrFail();
         $row->update(['responsible_user_id' => $responsible->id]);
         $this->actor(['supervisor']);
-        $this->get(route('manuals.show', $manual))->assertOk()->assertSee('Integrante de ficha')->assertSee('Grado distinto')
+        $this->get(route('manuals.show', $manual))->assertOk()->assertSee('INTEGRANTE DE FICHA')->assertSee('Grado distinto')
             ->assertSee('Responsable conservado')->assertSee('(cuenta inactiva)')->assertSee('No acredita la composición de comités en fechas anteriores.');
     }
 

@@ -1,4 +1,4 @@
-<form class="filters" method="GET" action="{{ $action }}">
+<form class="filters" data-auto-filter method="GET" action="{{ $action }}">
 @if($matrix ?? false)<input type="hidden" name="phase" value="{{ $phase->slug }}"><input type="hidden" name="published" value="{{ request()->boolean('published') ? 1 : 0 }}">@endif
 <div><label for="filter-q">Buscar manual</label><input class="form-control" id="filter-q" name="q" value="{{ request('q') }}" placeholder="Nombre del manual"></div>
 <div><label for="filter-map">Mapa doctrinario</label><select class="form-select" id="filter-map" name="map"><option value="">Todos los mapas</option>@foreach($maps as $map)<option value="{{ $map->id }}" @selected(request('map')==$map->id)>{{ $map->name }}</option>@endforeach</select></div>

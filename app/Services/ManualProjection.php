@@ -30,12 +30,13 @@ class ManualProjection
         $late = $manual->manualPhase->slug !== 'planning' && $expired;
         $phases = [];
         $currentPhase = $phaseList[$currentIndex];
-        $actualEnd = $asOf->greaterThan($start) ? $asOf->copy() : $start->copy();
-        $phases[] = ['phase' => $currentPhase, 'start' => $start, 'end' => $actualEnd,
-            'projected' => false, 'overdue' => $currentPhase->slug !== 'planning' && $late, 'example' => false];
+        if ($asOf->gte($start)) {
+            $phases[] = ['phase' => $currentPhase, 'start' => $start, 'end' => $asOf->copy(),
+                'projected' => false, 'overdue' => $late, 'example' => false];
+        }
         // The remaining configured time is forecast, never presented as observed history.
         if (! $expired && $deadline->greaterThan($asOf)) {
-            $phases[] = ['phase' => $currentPhase, 'start' => $asOf->copy()->startOfDay(), 'end' => $deadline->copy(),
+            $phases[] = ['phase' => $currentPhase, 'start' => $asOf->copy()->startOfDay()->max($start), 'end' => $deadline->copy(),
                 'projected' => true, 'overdue' => false, 'example' => false];
         }
         $cursor = $expired ? $asOf->copy()->startOfDay() : $deadline->copy();

@@ -57,7 +57,8 @@ class MemberCsvImport
                     'identification' => $fields[0] ?? '', 'full_name' => $fields[1] ?? '',
                     'grade_code' => $fields[2] ?? '', 'cellphone' => ($fields[3] ?? '') !== '' ? $fields[3] : null,
                 ];
-                $validator = Validator::make($data, [
+                $normalized = array_replace($data, ['full_name' => mb_strtoupper($data['full_name'], 'UTF-8')]);
+                $validator = Validator::make($normalized, [
                     'identification' => ['required', 'string', 'regex:/^[0-9]{10}$/'],
                     'full_name' => ['required', 'string', 'max:250'],
                     'grade_code' => ['required', 'integer'],
@@ -133,6 +134,7 @@ class MemberCsvImport
                 if (! in_array($data['grades_id'], $gradeIds, true)) {
                     throw ValidationException::withMessages(['csv' => 'Cambió el catálogo de grados. Revise nuevamente el archivo.']);
                 }
+                $data['full_name'] = mb_strtoupper($data['full_name'], 'UTF-8');
                 $data['created_at'] = $timestamp;
                 $data['updated_at'] = $timestamp;
                 $pending[] = $data;

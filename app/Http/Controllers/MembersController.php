@@ -52,8 +52,32 @@ class MembersController extends Controller
         return redirect()->route('members.index')->with('success', 'Miembro creado correctamente');
     }
 
-    private function validatedMember(Request $request, ?CommitteeMember $member = null): array
+    public function storeAssignment(Request $request)
     {
+        $member = CommitteeMember::create($this->validatedMember($request, splitName: true));
+        $member->load('grade');
+
+        return response()->json([
+            'id' => $member->id,
+            'label' => $member->grade->grade_name.' · '.$member->full_name,
+        ], 201);
+    }
+
+    private function validatedMember(Request $request, ?CommitteeMember $member = null, bool $splitName = false): array
+    {
+        if ($splitName || $request->hasAny(['surnames', 'given_names'])) {
+            $name = $request->validate([
+                'surnames' => ['required', 'string', 'max:250'],
+                'given_names' => ['required', 'string', 'max:250'],
+            ], [], ['surnames' => 'apellidos', 'given_names' => 'nombres']);
+            $request->merge(['full_name' => $name['surnames'].' '.$name['given_names']]);
+        }
+
+        $name = $request->input('full_name');
+        if (is_string($name)) {
+            $request->merge(['full_name' => mb_strtoupper($name, 'UTF-8')]);
+        }
+
         return $request->validate([
             'grades_id' => ['required', 'integer', 'exists:grades,id'],
             'full_name' => ['required', 'string', 'max:250'],

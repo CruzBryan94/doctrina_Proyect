@@ -114,7 +114,7 @@ class MemberDirectoryImportTest extends TestCase
         $userCount = User::count();
         $this->assertSame(['inserted' => 1, 'omitted' => 2, 'errors' => 1], $service->commit($preview));
         $this->assertSame(['inserted' => 0, 'omitted' => 3, 'errors' => 1], $service->commit($preview));
-        $this->assertSame('Pérez Ana María', CommitteeMember::where('identification', '0012345678')->first()->full_name);
+        $this->assertSame('PÉREZ ANA MARÍA', CommitteeMember::where('identification', '0012345678')->first()->full_name);
         $this->assertSame($userCount, User::count());
         $this->assertDatabaseCount('committee_members', 2);
     }

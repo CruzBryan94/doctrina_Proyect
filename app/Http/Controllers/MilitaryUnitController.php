@@ -38,6 +38,17 @@ class MilitaryUnitController extends Controller
         return redirect()->route('militaryUnits.index')->with('success', 'Unidad militar creada correctamente');
     }
 
+    public function storeAssignment(Request $request)
+    {
+        $data = $this->validatedUnit($request);
+        $unit = MilitaryUnit::firstOrCreate($data);
+
+        return response()->json([
+            'id' => $unit->id,
+            'label' => $unit->unit_acronym.' · '.$unit->unit_name,
+        ], $unit->wasRecentlyCreated ? 201 : 200);
+    }
+
     public function update(Request $request)
     {
         $request->validate(['id' => ['required', 'integer']]);
@@ -49,6 +60,13 @@ class MilitaryUnitController extends Controller
 
     private function validatedUnit(Request $request): array
     {
+        foreach (['unit_name', 'unit_acronym'] as $field) {
+            $value = $request->input($field);
+            if (is_string($value)) {
+                $request->merge([$field => mb_strtoupper($value, 'UTF-8')]);
+            }
+        }
+
         return $request->validate([
             'unit_name' => ['required', 'string', 'max:150'],
             'unit_acronym' => ['required', 'string', 'max:10'],

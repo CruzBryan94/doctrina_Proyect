@@ -70,6 +70,11 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureActiveAccount::class, \App
         Route::get('/users/{id}/edit', [UserController::class, 'edit'])->name('users.edit');
         Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');
     });
+    Route::middleware('can:catalogs.add-assignment')->group(function () {
+        Route::post('/manuals/assignment-members', [MembersController::class, 'storeAssignment'])->name('manuals.assignment-members.store');
+        Route::post('/manuals/assignment-units', [MilitaryUnitController::class, 'storeAssignment'])->name('manuals.assignment-units.store');
+    });
+
     Route::middleware('can:catalogs.manage')->group(function () {
         Route::get('/members/import', [MembersController::class, 'importForm'])->name('members.import');
         Route::post('/members/import/preview', [MembersController::class, 'previewImport'])->name('members.import.preview');

@@ -17,5 +17,13 @@
     </div>
     <div class="assignment-results check-list" id="results-{{ $pickerId }}" role="group" aria-label="{{ $kind === 'members' ? 'Integrantes' : 'Unidades' }} de {{ $committee->name }}"></div>
     <div class="assignment-footer"><span class="assignment-state" role="status" aria-live="polite"></span><button type="button" class="btn btn-sm btn-light assignment-more" hidden>Mostrar más</button></div>
+    @can('catalogs.add-assignment')
+        <button type="button" class="btn btn-sm btn-outline-primary mt-2 assignment-add" aria-haspopup="dialog" aria-controls="add-{{ $pickerId }}" hidden>
+            {{ $kind === 'members' ? 'Agregar integrante' : 'Agregar unidad' }}
+        </button>
+        @push('assignment-dialogs')
+            @include('partials.assignment-create')
+        @endpush
+    @endcan
     <noscript><p class="form-text">Activa JavaScript para buscar y modificar las asignaciones. Las selecciones actuales se conservarán.</p></noscript>
 </div>

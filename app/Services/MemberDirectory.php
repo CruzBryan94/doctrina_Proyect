@@ -12,6 +12,7 @@ class MemberDirectory
         foreach (preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) as $term) {
             $query->where(function (Builder $query) use ($term) {
                 $query->where('committee_members.full_name', 'like', '%'.$term.'%')
+                    ->orWhere('committee_members.full_name', 'like', '%'.mb_strtoupper($term, 'UTF-8').'%')
                     ->orWhere('committee_members.identification', 'like', ctype_digit($term) ? $term.'%' : '%'.$term.'%');
             });
         }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -12,6 +13,12 @@ class Manual extends Model
     use SoftDeletes;
 
     public const CLASSIFICATIONS = ['generated' => 'Generado', 'update' => 'Actualización'];
+
+    protected function manualName(): Attribute
+    {
+        return Attribute::make(set: fn (string $value) => mb_strtoupper($value, 'UTF-8'));
+    }
+
     protected $fillable = ['classification', 'manual_types_id', 'doctrine_subcategory_id', 'manual_name', 'manual_phases_id', 'code', 'observations', 'publication_year', 'is_published', 'is_active', 'research_advances', 'experimentation_advances', 'process_started_on', 'research_started_on', 'published_on'];
 
     protected $casts = [
@@ -21,9 +28,15 @@ class Manual extends Model
         'research_started_on' => 'date', 'published_on' => 'date',
     ];
 
+    public function scopeMatchingName(Builder $query, string $name): Builder
+    {
+        return $query->where(fn ($names) => $names->where('manuals.manual_name', 'like', '%'.$name.'%')
+            ->orWhere('manuals.manual_name', 'like', '%'.mb_strtoupper($name, 'UTF-8').'%'));
+    }
+
     public function scopeMatchingFilters(Builder $query, Request $request): Builder
     {
-        return $query->when($request->filled('q'), fn ($q) => $q->where('manual_name', 'like', '%'.$request->string('q').'%'))
+        return $query->when($request->filled('q'), fn ($q) => $q->matchingName((string) $request->string('q')))
             ->when($request->filled('map'), fn ($q) => $q->whereHas('manualType', fn ($type) => $type->where('doctrinal_map_id', $request->integer('map'))))
             ->when($request->filled('type'), fn ($q) => $q->where('manual_types_id', $request->integer('type')))
             ->when($request->filled('classification'), fn ($q) => $request->query('classification') === 'unknown'
@@ -141,8 +154,8 @@ class Manual extends Model
         $researchLimit = $this->research_started_on?->copy()->addYearNoOverflow();
 
         return [
-            'total_days' => $total ? (int) $total->copy()->startOfDay()->diffInDays($end) : null,
-            'phase_days' => $start ? (int) $start->copy()->startOfDay()->diffInDays($end) : null,
+            'total_days' => $total ? max(0, (int) $total->copy()->startOfDay()->diffInDays($end, false)) : null,
+            'phase_days' => $start ? max(0, (int) $start->copy()->startOfDay()->diffInDays($end, false)) : null,
             'phase_duration_months' => $phaseMonths,
             'phase_deadline' => $phaseLimit?->toDateString(),
             'phase_overdue' => ! $this->is_published && $this->manualPhase->slug !== 'planning' && $phaseLimit && today()->gt($phaseLimit),

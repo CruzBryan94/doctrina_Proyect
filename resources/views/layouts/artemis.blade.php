@@ -44,5 +44,6 @@
 <script src="{{ asset('js/date-entry.js') }}?v={{ filemtime(public_path('js/date-entry.js')) }}" defer></script>
 @endif
 @stack('scripts')
+<script src="{{ asset('js/filter-selects.js') }}?v={{ filemtime(public_path('js/filter-selects.js')) }}" defer></script>
 </body>
 </html>

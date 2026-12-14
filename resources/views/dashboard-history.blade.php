@@ -4,7 +4,7 @@
 <div class="page-heading"><div><div class="eyebrow">Consulta por fechas efectivas</div><h1>Productividad histórica</h1><p class="page-subtitle">Manuales distintos por fase y período. Los reingresos no duplican el conteo de la fase.</p></div><a class="btn btn-outline-success" href="{{ route('reports.history',request()->except('page')) }}">Exportar selección a PDF</a></div>
 @include('partials.dashboard-tabs')
 <div class="panel">
-<form class="filters" action="{{ route('dashboard.history') }}" method="GET">
+<form class="filters" data-auto-filter action="{{ route('dashboard.history') }}" method="GET">
 <input type="hidden" name="metric" value="{{ $metric }}">
 @if($selectedPhase)
 <input type="hidden" name="phase" value="{{ $selectedPhase }}">

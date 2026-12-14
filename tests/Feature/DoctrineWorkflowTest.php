@@ -225,7 +225,7 @@ class DoctrineWorkflowTest extends TestCase
     {
         $manual = $this->manual('research');
         $this->actor(['planificador', 'investigador']);
-        $this->get(route('manuals.index', ['phase' => 'research']))->assertOk()->assertSee('Manual de prueba');
+        $this->get(route('manuals.index', ['phase' => 'research']))->assertOk()->assertSee('MANUAL DE PRUEBA');
         $this->activity($manual)->assertOk();
         $this->get(route('manuals.index', ['phase' => 'edition']))->assertOk();
         $this->actor(['supervisor']);
@@ -683,8 +683,8 @@ class DoctrineWorkflowTest extends TestCase
         $member = CommitteeMember::create(['grades_id' => 1, 'full_name' => 'Integrante asignado', 'identification' => '1234567890']);
         $other = CommitteeMember::create(['grades_id' => 1, 'full_name' => 'Integrante sin asignar', 'identification' => '1234567891']);
         $manual->manualCommitteeMembers()->create(['committee_members_id' => $member->id, 'committee_type_id' => 1]);
-        $this->get(route('manuals.editOneManual', $manual->id))->assertOk()->assertSee('Integrante asignado')->assertDontSee('Integrante sin asignar')->assertSee('Buscar por cédula, apellido o nombre');
+        $this->get(route('manuals.editOneManual', $manual->id))->assertOk()->assertSee('INTEGRANTE ASIGNADO')->assertDontSee('INTEGRANTE SIN ASIGNAR')->assertSee('Buscar por cédula, apellido o nombre');
         $this->withSession(['_old_input' => ['members' => [1 => [$other->id]]]])->get(route('manuals.editOneManual', $manual->id))
-            ->assertOk()->assertSee('Integrante sin asignar')->assertDontSee('Integrante asignado');
+            ->assertOk()->assertSee('INTEGRANTE SIN ASIGNAR')->assertDontSee('INTEGRANTE ASIGNADO');
     }
 }

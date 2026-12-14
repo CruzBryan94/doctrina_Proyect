@@ -12,10 +12,21 @@
             </div>
         @endif
         <div class="row">
+            @if($editing)
             <div class="form-group col-12">
                 <label for="full_name">Apellidos y nombres</label>
                 <input id="full_name" name="full_name" class="form-control" maxlength="250" required value="{{ old('full_name', $committeeMember->full_name) }}">
             </div>
+            @else
+            <div class="form-group col-md-6">
+                <label for="surnames">Apellidos</label>
+                <input id="surnames" name="surnames" class="form-control" maxlength="250" required value="{{ old('surnames') }}">
+            </div>
+            <div class="form-group col-md-6">
+                <label for="given_names">Nombres</label>
+                <input id="given_names" name="given_names" class="form-control" maxlength="250" required value="{{ old('given_names') }}">
+            </div>
+            @endif
             <div class="form-group col-md-6">
                 <label for="grades_id">Grado</label>
                 <select id="grades_id" name="grades_id" class="form-control" required>

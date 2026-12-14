@@ -15,7 +15,8 @@ class ManualProductivity
             ->where('manuals.is_active', true)
             ->whereNull('manuals.deleted_at');
         if (! empty($filters['q'])) {
-            $query->where('manuals.manual_name', 'like', '%'.$filters['q'].'%');
+            $query->where(fn ($names) => $names->where('manuals.manual_name', 'like', '%'.$filters['q'].'%')
+                ->orWhere('manuals.manual_name', 'like', '%'.mb_strtoupper($filters['q'], 'UTF-8').'%'));
         }
         if (! empty($filters['map'])) {
             $query->where('productivity_type.doctrinal_map_id', $filters['map']);

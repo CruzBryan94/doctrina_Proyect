@@ -2,35 +2,66 @@
     document.querySelectorAll('.responsible-query').forEach(input => {
         if (input.disabled) return;
         const cell = input.closest('.edition-cell');
-        const select = cell.querySelector('.responsible-select');
+        const field = cell.querySelector('[data-field="responsible_user_id"]');
         const status = cell.querySelector('.responsible-state');
-        let timer, controller, version = 0;
-        const search = async () => {
-            controller?.abort(); controller = new AbortController();
-            const request = controller, current = ++version;
+        const unassigned = 'Sin asignar';
+        let selectedLabel = input.value;
+        let choices = new Map([[unassigned, '']]);
+        let timer, controller, sequence = 0;
+
+        const search = async (query, current) => {
+            controller = new AbortController();
+            const request = controller;
             const timeout = setTimeout(() => request.abort(), 15000);
-            status.textContent = 'Buscando usuarios…';
             try {
-                const url = new URL(input.dataset.url); url.searchParams.set('q', input.value.trim());
-                const response = await fetch(url, {headers:{Accept:'application/json'},signal:request.signal});
-                if (!response.ok) throw new Error('No se pudieron consultar los responsables. Reintenta la búsqueda.');
-                const data = await response.json();
-                if (current !== version) return;
-                const selected = select.value;
-                const retained = select.selectedOptions[0]?.cloneNode(true);
-                select.replaceChildren(new Option('Sin asignar', ''));
-                if (selected && retained) select.append(retained);
-                data.items.forEach(user => { if (String(user.id) !== selected) select.append(new Option(user.label, user.id)); });
-                select.value = selected;
-                status.textContent = data.items.length ? `${data.items.length} resultados. Selecciona el responsable; afina la búsqueda si no aparece.` : 'Sin coincidencias. La asignación actual se conserva.';
-            } catch (error) {
-                if (current !== version) return;
-                status.textContent = 'No se pudo buscar. Escribe para reintentar.';
-                window.ArtemisAlerts.error(error.name === 'AbortError' ? 'La búsqueda tardó demasiado. Reintenta.' : error.message);
-            } finally { clearTimeout(timeout); }
+                const url = new URL(input.dataset.url);
+                url.searchParams.set('q', query.slice(0, 100));
+                const response = await fetch(url, {headers: {Accept: 'application/json'}, signal: request.signal});
+                if (!response.ok) throw new Error();
+                const {items} = await response.json();
+                if (current !== sequence) return;
+                choices = new Map([[unassigned, ''], ...items.map(user => [user.label, String(user.id)])]);
+                input.list.replaceChildren(...[...choices.keys()].map(label => new Option(label, label)));
+                status.textContent = items.length ? 'Elige un responsable de la lista.' : 'Sin coincidencias. Prueba con otro apellido.';
+            } catch {
+                if (current === sequence) status.textContent = 'No se pudo buscar. Escribe para reintentar.';
+            } finally {
+                clearTimeout(timeout);
+            }
         };
-        input.addEventListener('input', () => { ++version; controller?.abort(); clearTimeout(timer); timer = setTimeout(search,250); });
-        input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); clearTimeout(timer); search(); } });
-        search();
+
+        const cancelSearch = () => {
+            clearTimeout(timer);
+            controller?.abort();
+            return ++sequence;
+        };
+        input.addEventListener('focus', () => {
+            input.select();
+            search('', cancelSearch());
+        });
+        input.addEventListener('input', () => {
+            const current = cancelSearch();
+            if (choices.has(input.value)) {
+                const id = choices.get(input.value);
+                selectedLabel = id ? input.value : '';
+                input.value = selectedLabel;
+                status.textContent = id ? 'Responsable seleccionado.' : 'Sin asignar.';
+                if (field.value !== id) {
+                    field.value = id;
+                    field.dispatchEvent(new Event('input', {bubbles: true}));
+                    field.dispatchEvent(new Event('change', {bubbles: true}));
+                }
+                return;
+            }
+            status.textContent = 'Buscando usuarios…';
+            timer = setTimeout(() => search(input.value.trim(), current), 250);
+        });
+        input.addEventListener('blur', () => {
+            cancelSearch();
+            if (input.value !== selectedLabel) {
+                input.value = selectedLabel;
+                status.textContent = 'La asignación se conserva. Elige una sugerencia para cambiarla.';
+            }
+        });
     });
 })();

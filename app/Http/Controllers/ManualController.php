@@ -6,6 +6,7 @@ use App\Http\Requests\ManualRequest;
 use App\Models\CommitteeMember;
 use App\Models\CommitteeType;
 use App\Models\DoctrinalMap;
+use App\Models\Grade;
 use Illuminate\Validation\ValidationException;
 use App\Models\Manual;
 use App\Models\ManualCommitteeMember;
@@ -85,12 +86,13 @@ class ManualController extends Controller
         $committeeTypes = CommitteeType::whereIn('code', match ($slug) {
             'research' => [1, 2], 'experimentation' => [3, 4], default => []
         })->get();
+        $grades = $committeeTypes->isEmpty() ? collect() : Grade::orderBy('code')->get();
         $memberIds = collect(old('members', $manual->manualCommitteeMembers->whereIn('committee_type_id', $committeeTypes->pluck('id'))->pluck('committee_members_id')->all()))->flatten()->filter(fn ($id) => is_scalar($id) && ctype_digit((string) $id));
         $unitIds = collect(old('units', $manual->manualMilitaryUnits->whereIn('committee_type_id', $committeeTypes->pluck('id'))->pluck('military_units_id')->all()))->flatten()->filter(fn ($id) => is_scalar($id) && ctype_digit((string) $id));
         $members = CommitteeMember::with('grade')->whereIn('id', $memberIds)->orderBy('full_name')->get();
         $units = MilitaryUnit::whereIn('id', $unitIds)->orderBy('unit_name')->get();
 
-        return view('manuals.form', compact('manual', 'maps', 'members', 'units', 'committeeTypes', 'returnTo', 'entryPhase', 'entryPhases'));
+        return view('manuals.form', compact('manual', 'maps', 'members', 'units', 'committeeTypes', 'grades', 'returnTo', 'entryPhase', 'entryPhases'));
     }
 
     public function newAssignmentOptions(Request $request)
@@ -127,7 +129,8 @@ class ManualController extends Controller
         foreach ($isMember ? [] : preg_split('/\s+/u', trim($data['q'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $term) {
             $query->where(function ($query) use ($columns, $term) {
                 foreach ($columns as $column) {
-                    $query->orWhere($column, 'like', '%'.$term.'%');
+                    $query->orWhere($column, 'like', '%'.$term.'%')
+                        ->orWhere($column, 'like', '%'.mb_strtoupper($term, 'UTF-8').'%');
                 }
             });
         }
@@ -279,7 +282,7 @@ class ManualController extends Controller
             'activity_id' => ['required_if:action,activity', 'integer'],
             'is_completed' => ['required_if:action,activity', 'boolean'],
             'completation_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
-            'started_on' => ['required_if:action,start', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'started_on' => ['required_if:action,start', 'nullable', 'date_format:Y-m-d'],
             'follow_up' => ['sometimes', 'nullable', 'string', 'max:500'],
             'due_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'responsible_user_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],

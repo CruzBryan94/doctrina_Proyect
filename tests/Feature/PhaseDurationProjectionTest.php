@@ -59,7 +59,7 @@ class PhaseDurationProjectionTest extends TestCase
         }
         $this->manual('planning', null, ['manual_name'=>'Otro manual']);
         $filters = ['year'=>2026,'start_month'=>2,'months'=>24,'category'=>$sub->doctrine_category_id,'subcategory'=>$sub->id];
-        $this->get(route('dashboard.schedule',$filters))->assertOk()->assertSee('MANIOBRA')->assertSee('Manual de ejemplo 24')->assertDontSee('Otro manual');
+        $this->get(route('dashboard.schedule',$filters))->assertOk()->assertSee('MANIOBRA')->assertSee('MANUAL DE EJEMPLO 24')->assertDontSee('OTRO MANUAL');
         $response = $this->get(route('reports.schedule',$filters))->assertOk()->assertHeader('Content-Type','application/pdf');
         $this->assertStringContainsString('/MediaBox [0.000 0.000 595.28', $response->getContent());
     }
@@ -141,6 +141,15 @@ class PhaseDurationProjectionTest extends TestCase
         $this->assertCount(1, $phaseQueries);
     }
 
+    public function test_future_phase_is_projected_from_its_scheduled_start(): void
+    {
+        $manual = $this->manual('experimentation', '2026-08-01');
+        $result = app(ManualProjection::class)->build($manual, [], Carbon::parse('2026-05-31'));
+        $this->assertTrue($result['phases'][0]['projected']);
+        $this->assertSame('2026-08-01', $result['phases'][0]['start']->toDateString());
+        $this->assertSame('2026-11-01', $result['phases'][0]['end']->toDateString());
+    }
+
     public function test_admin_pages_render_and_duration_write_checks_bounds_and_stale_values(): void
     {
         $phase = ManualPhase::where('slug', 'research')->first();
@@ -148,13 +157,13 @@ class PhaseDurationProjectionTest extends TestCase
         $unknown = $this->manual('experimentation', null, ['manual_name' => 'Sin inicio conocido']);
         $this->manual('cgft', '2026-01-01', ['manual_name' => 'Publicado futuro', 'is_published' => true, 'published_on' => '2027-01-01']);
         $this->get(route('phase-durations.index'))->assertOk()->assertSee('Duración global por fase')->assertSee('1–120');
-        $this->get(route('dashboard.schedule'))->assertOk()->assertSee('Cronograma mensual')->assertSee('Con inicio')->assertSee('Sin inicio conocido')
+        $this->get(route('dashboard.schedule'))->assertOk()->assertSee('Cronograma mensual')->assertSee('CON INICIO')->assertSee('SIN INICIO CONOCIDO')
             ->assertSee('projection-bar phase-experimentation actual', false)->assertSee('projection-bar phase-experimentation projected', false)
-            ->assertDontSee('Publicado futuro')->assertDontSee('value="published"', false);
+            ->assertDontSee('PUBLICADO FUTURO')->assertDontSee('value="published"', false);
         $this->get(route('dashboard.schedule', ['year' => 2027, 'start_month' => 10, 'months' => 6, 'q' => 'Con inicio']))
             ->assertOk()->assertViewHas('calendar', fn ($calendar) => $calendar->count() === 6
                 && $calendar->first()->format('Y-m') === '2027-10' && $calendar->last()->format('Y-m') === '2028-03')
-            ->assertSee('Con inicio')->assertDontSee('Sin inicio conocido');
+            ->assertSee('CON INICIO')->assertDontSee('SIN INICIO CONOCIDO');
         $this->put(route('phase-durations.update', $phase->id), ['duration_months' => 5, 'old_months' => 3])->assertRedirect();
         $this->put(route('phase-durations.update', $phase->id), ['duration_months' => 4, 'old_months' => 3])->assertStatus(409);
         $this->put(route('phase-durations.update', $phase->id), ['duration_months' => 121, 'old_months' => 5])->assertSessionHasErrors('duration_months');

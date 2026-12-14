@@ -96,7 +96,8 @@ class EditionWorkflowTest extends TestCase
         $this->patchActivity(EditionActivity::REVIEW, ['due_on' => today()->subDay()->toDateString(), 'is_completed' => true, 'completation_date' => today()->toDateString()])->assertOk()->assertJsonPath('activity_state.deadline_status', 'Fuera de plazo');
         $this->patchActivity(EditionActivity::REVIEW, ['due_on' => today()->subDay()->toDateString()])->assertOk()->assertJsonPath('activity_state.deadline_status', 'Vencida');
         $this->patchActivity(EditionActivity::LAYOUT, ['started_on' => today()->toDateString(), 'due_on' => today()->subDay()->toDateString()])->assertUnprocessable();
-        $this->patchActivity(EditionActivity::LAYOUT, ['started_on' => today()->addDay()->toDateString()])->assertUnprocessable();
+        $this->patchActivity(EditionActivity::LAYOUT, ['started_on' => today()->addDay()->toDateString()])->assertOk()
+            ->assertJsonPath('activity_state.started_on', today()->addDay()->toDateString());
         $this->patchActivity(EditionActivity::REVIEW, ['due_on' => today()->subDays(55)->toDateString()])->assertUnprocessable();
     }
 

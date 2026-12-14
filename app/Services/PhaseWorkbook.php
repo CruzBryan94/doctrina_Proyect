@@ -234,7 +234,7 @@ final class PhaseWorkbook
         foreach ($this->columns as $key => $column) {
             $col = $this->letters[$key];
             $rule = match ($column[2] ?? '') {
-                'start' => ['date', '1', 'TODAY()'],
+                'start' => ['date', '1', '2958465'],
                 'completion' => ['date', 'IF(ISNUMBER($D4),$D4,TODAY()+1)', 'TODAY()'],
                 'date' => ['date', 'MAX(1,$D4)', '2958465'],
                 'number' => ['whole', '2', $this->maxAdvances],

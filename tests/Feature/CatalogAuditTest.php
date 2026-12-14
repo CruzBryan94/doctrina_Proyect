@@ -35,13 +35,13 @@ class CatalogAuditTest extends TestCase
             ->assertRedirect(route('militaryUnits.index'));
         $unit = MilitaryUnit::firstOrFail();
         $edit = route('militaryUnits.edit', $unit);
-        $this->get($edit)->assertOk()->assertSee('Ejemplo');
+        $this->get($edit)->assertOk()->assertSee('EJEMPLO');
         $this->from($edit)->post(route('militaryUnits.update'), ['id' => $unit->id, 'unit_name' => [], 'unit_acronym' => 'T'])
             ->assertRedirect($edit)->assertSessionHasErrors('unit_name');
-        $this->assertSame('Ejemplo', $unit->fresh()->unit_name);
+        $this->assertSame('EJEMPLO', $unit->fresh()->unit_name);
         $this->post(route('militaryUnits.update'), ['id' => $unit->id, 'unit_name' => 'Cambio', 'unit_acronym' => 'T'])
             ->assertRedirect(route('militaryUnits.index'));
-        $this->assertSame('Cambio', $unit->fresh()->unit_name);
+        $this->assertSame('CAMBIO', $unit->fresh()->unit_name);
     }
 
     public function test_a_unit_in_two_committees_counts_one_manual(): void
