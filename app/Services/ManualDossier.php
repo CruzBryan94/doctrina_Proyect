@@ -9,6 +9,7 @@ use Illuminate\Support\Collection;
 class ManualDossier
 {
     public const EVENT_LABELS = [
+        'catalog_changed' => 'Cambio en el catálogo doctrinario',
         'created' => 'Incorporación', 'edited' => 'Datos generales y participantes',
         'activity' => 'Seguimiento de actividad', 'start' => 'Inicio de fase',
         'advance' => 'Continuación de fase', 'retreat' => 'Retroceso de fase',
@@ -17,6 +18,8 @@ class ManualDossier
     ];
 
     public const EVENT_FIELDS = [
+        'catalog_name' => 'Elemento del catálogo', 'type_label' => 'Tipo',
+        'category_label' => 'Categoría', 'subcategory_label' => 'Subcategoría',
         'manual_name' => 'Nombre', 'classification' => 'Clasificación', 'code' => 'Código',
         'phase' => 'Fase', 'published' => 'Publicado', 'published_on' => 'Fecha de publicación',
         'process_started_on' => 'Inicio del proceso', 'research_started_on' => 'Primer inicio conocido de Investigación',

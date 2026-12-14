@@ -12,13 +12,17 @@ class ManualTypesSeeder extends Seeder
     {
         $groups = [
             'army' => ['MAPA DOCTRINARIO DEL EJÉRCITO', ['MFE' => 'MANUALES FUNDAMENTALES DEL EJÉRCITO', 'MFRE' => 'MANUALES FUNDAMENTALES DE REFERENCIA DEL EJÉRCITO', 'MCE' => 'MANUALES DE CAMPAÑA DEL EJÉRCITO', 'MTE' => 'MANUALES DE TÉCNICAS DEL EJÉRCITO']],
-            'publications' => ['MAPA DE PUBLICACIONES MILITARES', ['MEM' => 'EDUCACIÓN MILITAR', 'MME' => 'MANTENIMIENTO', 'MSI' => 'SEGURIDAD INTEGRADA', 'MAF' => 'ADMINISTRATIVO FUNCIONAL', 'RAE' => 'REGLAMENTOS ADMINISTRATIVOS', 'CTE' => 'CATÁLOGOS']],
+            'publications' => ['MAPA DE PUBLICACIONES MILITARES DEL EJÉRCITO', ['MEM' => 'EDUCACIÓN MILITAR', 'MME' => 'MANTENIMIENTO', 'MSI' => 'SEGURIDAD INTEGRADA', 'MAF' => 'ADMINISTRATIVO FUNCIONAL', 'RAE' => 'REGLAMENTOS ADMINISTRATIVOS', 'CTE' => 'CATÁLOGOS']],
         ];
         foreach ($groups as $code => [$name, $types]) {
-            $map = DoctrinalMap::updateOrCreate(['code' => $code], ['name' => $name]);
+            $map = DoctrinalMap::firstOrCreate(['code' => $code], ['name' => $name]);
+            if ($map->catalog_revision) {
+                continue;
+            }
             foreach ($types as $typeCode => $typeName) {
-                ManualType::updateOrCreate(['code' => $typeCode], ['type_name' => $typeName, 'doctrinal_map_id' => $map->id]);
+                ManualType::firstOrCreate(['code' => $typeCode], ['type_name' => $typeName, 'doctrinal_map_id' => $map->id]);
             }
         }
+        $this->call(DoctrineCategorySeeder::class);
     }
 }

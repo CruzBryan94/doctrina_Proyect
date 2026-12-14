@@ -12,7 +12,7 @@ class Manual extends Model
     use SoftDeletes;
 
     public const CLASSIFICATIONS = ['generated' => 'Generado', 'update' => 'Actualización'];
-    protected $fillable = ['classification', 'manual_types_id', 'manual_name', 'manual_phases_id', 'code', 'observations', 'publication_year', 'is_published', 'is_active', 'research_advances', 'experimentation_advances', 'process_started_on', 'research_started_on', 'published_on'];
+    protected $fillable = ['classification', 'manual_types_id', 'doctrine_subcategory_id', 'manual_name', 'manual_phases_id', 'code', 'observations', 'publication_year', 'is_published', 'is_active', 'research_advances', 'experimentation_advances', 'process_started_on', 'research_started_on', 'published_on'];
 
     protected $casts = [
         'is_published' => 'boolean', 'is_active' => 'boolean', 'manual_phases_id' => 'integer',
@@ -28,6 +28,11 @@ class Manual extends Model
             ->when($request->filled('type'), fn ($q) => $q->where('manual_types_id', $request->integer('type')))
             ->when($request->filled('classification'), fn ($q) => $request->query('classification') === 'unknown'
                 ? $q->whereNull('classification') : $q->where('classification', $request->query('classification')));
+    }
+
+    public function subcategory()
+    {
+        return $this->belongsTo(DoctrineSubcategory::class, 'doctrine_subcategory_id');
     }
 
     public function manualType()

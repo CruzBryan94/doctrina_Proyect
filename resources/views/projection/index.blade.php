@@ -1,20 +1,51 @@
 @extends('layouts.artemis')
-@section('title', 'Cronograma informativo')
+@section('title', 'Cronograma mensual')
 @section('content')
-<div class="page-heading"><div><div class="eyebrow">Proyección informativa</div><h1>Cronograma mensual</h1><p class="page-subtitle">Las fechas proyectadas son ejemplos calculados desde la consulta y nunca alteran fechas reales. Los publicados no se incluyen.</p></div></div>
+<div class="page-heading"><div><div class="eyebrow">Planificación doctrinaria</div><h1>Cronograma mensual</h1>
+<p class="page-subtitle">Manuales en proceso · {{ $calendar->first()->translatedFormat('M Y') }} – {{ $calendar->last()->translatedFormat('M Y') }}</p></div></div>
 @include('partials.dashboard-tabs')
-<div class="panel">@include('partials.filters',['action'=>route('dashboard.schedule'),'matrix'=>false,'projection'=>true])
-<form class="filters projection-options" action="{{ route('dashboard.schedule') }}" method="GET">@foreach(request()->only('q','map','type','classification','phase') as $key=>$value)<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endforeach
-<div><label for="projection-month">Mes inicial</label><select class="form-select" id="projection-month" name="start_month">@foreach(range(1,12) as $option)<option value="{{ $option }}" @selected($month===$option)>{{ \Carbon\Carbon::create()->month($option)->translatedFormat('F') }}</option>@endforeach</select></div><div><label for="projection-year">Año inicial</label><input class="form-control" id="projection-year" name="year" type="number" min="2000" max="2200" value="{{ $year }}"></div><div><label for="projection-months">Meses visibles</label><select class="form-select" id="projection-months" name="months">@foreach([6,12,18,24] as $option)<option value="{{ $option }}" @selected($months===$option)>{{ $option }} meses</option>@endforeach</select></div><button class="btn btn-primary" type="submit">Actualizar cronograma</button></form></div>
-<div class="panel"><div class="projection-legend"><span><i class="projection-key phase-planning"></i>Planificación</span><span><i class="projection-key phase-research"></i>Investigación</span><span><i class="projection-key phase-experimentation"></i>Experimentación</span><span><i class="projection-key phase-edition"></i>Edición</span><span><i class="projection-key phase-cgft"></i>CGFT</span><span>Borde discontinuo: proyección · Borde sólido: tiempo real</span><span>◆ Fase vencida: siguientes desde {{ today()->format('d/m/Y') }} a modo de ejemplo</span></div>
-<div class="projection-calendar" style="--month-count:{{ $calendar->count() }}"><div class="projection-head"><div>Manual / inicio conocido</div><div class="projection-months">@foreach($calendar as $month)<span>{{ $month->translatedFormat('M Y') }}</span>@endforeach</div></div>
-@forelse($rows as $row)@php($manual=$row['manual'])@php($projection=$row['projection'])
-<div class="projection-row"><div class="projection-name"><strong>{{ $manual->manual_name }}</strong><small>{{ $manual->manualType->doctrinalMap->name }} · {{ $manual->manualPhase->phase_name }}</small>@if(!$projection['start'])<small class="projection-no-start">Sin inicio conocido · sin barras</small>@elseif($projection['late'])<small class="projection-example">◆ Fase vencida; proyección futura desde hoy como ejemplo</small>@elseif($projection['example'])<small class="projection-example">Proyección de fases siguientes desde hoy como ejemplo</small>@endif</div><div class="projection-track">@foreach($projection['phases'] as $item)
-@php($left=$rangeStart=$calendar->first()->copy())@php($rangeEnd=$calendar->last()->copy()->endOfMonth())@php($segmentStart=$item['start']->greaterThan($rangeStart)?$item['start']->copy():$rangeStart->copy())@php($segmentEnd=$item['end']->lessThan($rangeEnd)?$item['end']->copy():$rangeEnd->copy())
-@if($segmentEnd->greaterThanOrEqualTo($rangeStart) && $segmentStart->lessThanOrEqualTo($rangeEnd))
-@php($totalDays=max(1,$rangeStart->diffInDays($rangeEnd)+1))@php($offset=$rangeStart->diffInDays($segmentStart))@php($span=max(1,$segmentStart->diffInDays($segmentEnd)+1))
-<span class="projection-bar phase-{{ $item['phase']->slug }} {{ $item['projected']?'projected':'actual' }} {{ $item['overdue']?'phase-late':'' }}" style="left:{{ 100*$offset/$totalDays }}%;width:{{ min(100,100*$span/$totalDays) }}%" title="{{ $item['phase']->phase_name }}: {{ $item['start']->format('d/m/Y') }}–{{ $item['end']->format('d/m/Y') }}{{ $item['projected']?' · proyección'.($item['example']?' de ejemplo':''):'' }}">{{ $item['phase']->phase_name }}</span>@endif
-@endforeach<div class="projection-month-grid">@foreach($calendar as $month)<span aria-hidden="true"></span>@endforeach</div></div></div>
-@empty<div class="empty-state">No hay manuales para estos filtros.</div>@endforelse
-</div><div class="panel-body">{{ $manuals->links() }}</div></div>
+<div class="panel schedule-filter">@include('partials.filters',['action'=>route('dashboard.schedule'),'projection'=>true])</div>
+<div class="panel schedule">
+    <div class="projection-legend">
+        <strong>{{ $rows->count() }} en proceso</strong>
+        @foreach($phases as $phase)<span><i class="projection-key phase-{{ $phase->slug }}"></i>{{ $phase->phase_name }}</span>@endforeach
+        <span>Color sólido · real</span><span>Rayado · proyección</span>
+    </div>
+    <div class="schedule-scroll" tabindex="0" role="region" aria-label="Cronograma por mapa y tipo">
+        <div class="schedule-grid" style="--month-count:{{ $months }};min-width:{{ 236 + 51*$months }}px">
+            <div class="projection-head"><div>Manual · fase actual</div><div class="projection-months">
+                @foreach($calendar as $date)<span @class(['schedule-now'=>$date->isCurrentMonth()])>{{ $date->translatedFormat('M') }}<br>{{ $date->year }}</span>@endforeach
+            </div></div>
+            @forelse($rows->groupBy('order.0') as $group)
+                <h2 class="schedule-map"><span>{{ $group->first()['map'] }}</span> <small>{{ $group->count() }}</small></h2>
+                @foreach($group as $row)
+                    @if($loop->first || $last !== $row['order'])
+                        <div class="schedule-path"><span><b title="{{ $row['manual']->manualType->type_name }}">{{ $row['path'][0] }}</b> {{ $row['path'][1] }} <i aria-hidden="true">›</i> {{ $row['path'][2] }}</span></div>
+                    @endif
+                    @php($last=$row['order'])
+                    @php($manual=$row['manual'])
+                    <div class="projection-row">
+                        <div class="projection-name">
+                            @can('view',$manual)<a href="{{ route('manuals.show',$manual) }}">{{ $manual->manual_name }}</a>@else<strong>{{ $manual->manual_name }}</strong>@endcan
+                            <small>{{ $manual->manualPhase->phase_name }} @if($row['status']) · <b>{{ $row['status'] }}</b>@endif</small>
+                        </div>
+                        <div class="projection-track">
+                            @foreach($row['bars'] as $bar)
+                                @php($width=100*($bar['endPos']-$bar['left'])/$months)
+                                <span class="projection-bar phase-{{ $bar['phase']->slug }} {{ $bar['projected']?'projected':'actual' }}"
+                                      style="left:{{ 100*$bar['left']/$months }}%;width:{{ $width }}%"
+                                      title="{{ $bar['phase']->phase_name }} · {{ $bar['start']->format('d/m/Y') }} – {{ $bar['end']->format('d/m/Y') }} · {{ $bar['projected']?'Proyección':'Real' }}">
+                                    @if($width * $months > 185){{ $bar['phase']->phase_name }}@endif
+                                </span>
+                            @endforeach
+                            @if(!$row['bars'] && $row['status'] !== 'Sin inicio conocido')<small>Fuera del período</small>@endif
+                            <div class="projection-month-grid">@foreach($calendar as $date)<span aria-hidden="true" @class(['schedule-now'=>$date->isCurrentMonth()])></span>@endforeach</div>
+                        </div>
+                    </div>
+                @endforeach
+            @empty<div class="empty-state">No hay manuales para estos filtros.</div>@endforelse
+        </div>
+    </div>
+    <p class="schedule-foot">Las fechas proyectadas son orientativas. Si se superó el plazo, las fases siguientes se muestran como ejemplo desde el {{ today()->format('d/m/Y') }}.</p>
+</div>
 @endsection

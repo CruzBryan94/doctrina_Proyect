@@ -46,7 +46,7 @@ final class PhaseWorkbook
             $query->where(fn ($q) => $q->where('manual_phases_id', $phase->id)->where('is_published', false))
                 ->orWhereIntegerInRaw('id', $visits->pluck('manual_id'));
         })->with([
-            'manualType.doctrinalMap',
+            'manualType.doctrinalMap', 'subcategory.category',
             'phaseStates' => fn ($q) => $q->where('manual_phase_id', $phase->id),
             'manualPhaseSuphases' => fn ($q) => $q->where('manual_phases_id', $phase->id)->with(['catalogSubphase', 'responsibleUser:id,name']),
             'legacyActivities' => fn ($q) => $q->where('manual_phases_id', $phase->id)->with(['catalogSubphase', 'responsibleUser:id,name']),
@@ -88,6 +88,7 @@ final class PhaseWorkbook
         $this->columns += [
             'phase_days' => ['Días en fase', 15],
             'code' => ['Código', 18], 'map' => ['Mapa doctrinario', 30], 'type' => ['Tipo', 28],
+            'category' => ['Categoría', 32], 'subcategory' => ['Subcategoría', 32],
             'classification' => ['Clasificación', 19, 'list'], 'observations' => ['Observaciones', 42],
             'note' => ['Nota de fase', 42],
         ];
@@ -97,7 +98,7 @@ final class PhaseWorkbook
         }
         $this->columns += [
             'manual_id' => ['ID ARTEMIS', 15], 'lock_version' => ['Versión', -12],
-            'catalog_version' => ['Catálogo', -12], 'manual_types_id' => ['ID tipo', -12],
+            'catalog_version' => ['Catálogo', -12], 'manual_types_id' => ['ID tipo', -12], 'doctrine_subcategory_id' => ['ID subcategoría', -15],
         ];
         if ($this->phase->slug === 'edition') {
             $this->columns['original_responsible_id'] = ['ID responsable original', -15];
@@ -118,6 +119,8 @@ final class PhaseWorkbook
             'lock_version' => $manual->lock_version, 'catalog_version' => $state?->catalog_version,
             'manual_types_id' => $manual->manual_types_id, 'started_on' => $state?->started_on,
             'advances' => $this->phase->slug === 'research' ? $manual->research_advances : $manual->experimentation_advances,
+            'category' => $manual->subcategory?->category?->name, 'subcategory' => $manual->subcategory?->name,
+            'doctrine_subcategory_id' => $manual->doctrine_subcategory_id,
             'code' => $manual->code, 'map' => $manual->manualType->doctrinalMap->name, 'type' => $manual->manualType->type_name,
             'classification' => Manual::CLASSIFICATIONS[$manual->classification] ?? null,
             'observations' => $manual->observations, 'note' => $this->notes[$manual->id] ?? null,
@@ -253,6 +256,7 @@ final class PhaseWorkbook
         $columns = [
             'manual_name' => ['Manual', 40], 'manual_id' => ['ID ARTEMIS', 14], 'entered_on' => ['Entrada', 18],
             'exited_on' => ['Salida', 18], 'action' => ['Movimiento', 20], 'map' => ['Mapa', 28],
+            'category' => ['Categoría', 32], 'subcategory' => ['Subcategoría', 32],
             'type' => ['Tipo', 26], 'classification' => ['Clasificación', 20], 'code' => ['Código', 18],
             'note' => ['Nota actual de fase', 40], 'observations' => ['Observaciones actuales', 42],
             'visit_id' => ['ID visita', 14], 'catalog_version' => ['Catálogo actual', 14],

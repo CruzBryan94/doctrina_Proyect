@@ -51,6 +51,19 @@ class PhaseDurationProjectionTest extends TestCase
         return $manual->fresh()->load(['manualPhase', 'phaseStates']);
     }
 
+    public function test_filtered_schedule_download_is_portrait_and_includes_all_matching_rows(): void
+    {
+        $sub = \App\Models\DoctrineSubcategory::whereName('MANIOBRA')->firstOrFail();
+        for ($i = 1; $i <= 24; $i++) {
+            $this->manual('research', '2026-04-01', ['manual_name' => 'Manual de ejemplo '.str_pad($i, 2, '0', STR_PAD_LEFT), 'doctrine_subcategory_id' => $sub->id]);
+        }
+        $this->manual('planning', null, ['manual_name'=>'Otro manual']);
+        $filters = ['year'=>2026,'start_month'=>2,'months'=>24,'category'=>$sub->doctrine_category_id,'subcategory'=>$sub->id];
+        $this->get(route('dashboard.schedule',$filters))->assertOk()->assertSee('MANIOBRA')->assertSee('Manual de ejemplo 24')->assertDontSee('Otro manual');
+        $response = $this->get(route('reports.schedule',$filters))->assertOk()->assertHeader('Content-Type','application/pdf');
+        $this->assertStringContainsString('/MediaBox [0.000 0.000 595.28', $response->getContent());
+    }
+
     public function test_month_end_threshold_uses_calendar_months_and_only_alerts_after_equality(): void
     {
         $late = $this->manual('research', '2026-02-28');

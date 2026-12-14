@@ -108,6 +108,7 @@ class PhaseExcelTest extends TestCase
         $phase = ManualPhase::whereSlug('research')->first();
         $other = ManualPhase::whereSlug('experimentation')->first();
         $manual = $this->manual($phase, 'Actual');
+        $manual->update(['doctrine_subcategory_id' => \App\Models\DoctrineSubcategory::whereName('MANIOBRA')->firstOrFail()->id]);
         $past = $this->manual($other, 'Transferido');
         $this->manual($other, 'Excluido');
         foreach ([1 => 'Integrante local', 3 => 'Integrante externo'] as $id => $name) {
@@ -124,6 +125,8 @@ class PhaseExcelTest extends TestCase
                 'entered_recorded_at' => now(), 'entry_basis' => 'unknown', 'source' => 'live']);
         }
         [, $tracking, $history, $tasks] = $this->sheets('research');
+        $this->assertStringContainsString('ACCIÓN DECISIVA', $tracking);
+        $this->assertStringContainsString('MANIOBRA', $tracking);
         $this->assertStringContainsString('Integrante local', $tracking);
         $this->assertStringContainsString($unit->unit_name, html_entity_decode($tracking));
         $this->assertSame(2, substr_count($history, '>Transferido</t>'));

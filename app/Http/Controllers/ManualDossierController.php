@@ -16,7 +16,7 @@ class ManualDossierController extends Controller
         $manual = Manual::with('manualPhase')->findOrFail($id);
         $this->authorize('view', $manual);
         $manual->load([
-            'manualType.doctrinalMap', 'phaseStates',
+            'manualType.doctrinalMap', 'subcategory.category', 'phaseStates',
             'manualPhaseSuphases.catalogSubphase.manualPhase', 'manualPhaseSuphases.responsibleUser',
             'legacyActivities.catalogSubphase.manualPhase', 'legacyActivities.responsibleUser',
             'manualCommitteeMembers.committeeMember.grade', 'manualMilitaryUnits.militaryUnit',

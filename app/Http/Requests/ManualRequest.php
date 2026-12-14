@@ -54,6 +54,8 @@ class ManualRequest extends FormRequest
             'published_on' => [$this->input('entry_phase') === 'published' ? 'required' : 'sometimes', 'date_format:Y-m-d'],
             'observations' => ['nullable', 'string', 'max:255'],
             'doctrinal_map_id' => ['required', 'integer', 'exists:doctrinal_maps,id'],
+            'doctrine_category_id' => ['nullable', 'required_with:doctrine_subcategory_id', 'integer'],
+            'doctrine_subcategory_id' => ['nullable', 'required_with:doctrine_category_id', 'integer'],
             'manual_types_id' => ['required', 'integer', Rule::exists('manual_types', 'id')->where('doctrinal_map_id', $this->input('doctrinal_map_id'))],
             'research_advances' => ['required', 'integer', 'between:2,6'],
             'experimentation_advances' => ['required', 'integer', $legacyCount ? Rule::in([$manual->experimentation_advances]) : 'between:2,5'],
@@ -74,7 +76,7 @@ class ManualRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['manual_types_id' => 'tipo de manual', 'doctrinal_map_id' => 'mapa doctrinario', 'research_advances' => 'avances de Investigación', 'experimentation_advances' => 'avances de Experimentación', 'process_started_on' => 'fecha de inicio'];
+        return ['doctrine_category_id' => 'categoría', 'doctrine_subcategory_id' => 'subcategoría', 'manual_types_id' => 'tipo de manual', 'doctrinal_map_id' => 'mapa doctrinario', 'research_advances' => 'avances de Investigación', 'experimentation_advances' => 'avances de Experimentación', 'process_started_on' => 'fecha de inicio'];
     }
 
     public function withValidator($validator): void

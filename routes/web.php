@@ -32,9 +32,12 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureActiveAccount::class, \App
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('can:dashboard.view')->name('dashboard');
     Route::get('/dashboard/history', [HistoricalDashboardController::class, 'index'])->middleware('can:dashboard.view')->name('dashboard.history');
+    Route::get('/reports/schedule', [ProjectionController::class, 'index'])->middleware(['can:dashboard.view', 'can:reports.view'])->name('reports.schedule');
     Route::get('/dashboard/schedule', [ProjectionController::class, 'index'])->middleware('can:dashboard.view')->name('dashboard.schedule');
     Route::get('/references/institutional', [InstitutionalReferenceController::class, 'index'])->middleware('can:users.manage')->name('references.index');
     Route::put('/admin/references/institutional/{doctrinalMap}', [InstitutionalReferenceController::class, 'update'])->whereNumber('doctrinalMap')->middleware('can:users.manage')->name('references.update');
+    Route::get('/admin/catalog', [App\Http\Controllers\DoctrineCatalogController::class, 'index'])->name('catalog.index');
+    Route::post('/admin/catalog', [App\Http\Controllers\DoctrineCatalogController::class, 'change'])->name('catalog.change');
     Route::get('/admin/phase-durations', [PhaseDurationController::class, 'index'])->middleware('can:users.manage')->name('phase-durations.index');
     Route::put('/admin/phase-durations/{manualPhase}', [PhaseDurationController::class, 'update'])->whereNumber('manualPhase')->middleware('can:users.manage')->name('phase-durations.update');
     Route::get('/reports/history', [HistoricalDashboardController::class, 'report'])->middleware('can:reports.view')->name('reports.history');

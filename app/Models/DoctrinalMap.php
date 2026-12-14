@@ -8,8 +8,13 @@ class DoctrinalMap extends Model
 {
     protected $fillable = ['code', 'name'];
 
+    public function categories()
+    {
+        return $this->hasMany(DoctrineCategory::class)->orderBy('id');
+    }
+
     public function manualTypes()
     {
-        return $this->hasMany(ManualType::class);
+        return $this->hasMany(ManualType::class)->orderBy('id');
     }
 }

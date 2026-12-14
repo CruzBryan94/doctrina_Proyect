@@ -12,6 +12,31 @@
 <div class="col-12"><label class="form-label" for="manual_name">Nombre del manual</label><input class="form-control" id="manual_name" name="manual_name" maxlength="250" value="{{ old('manual_name',$manual->manual_name) }}" required></div>
 <div class="col-md-6"><label class="form-label" for="map">Mapa doctrinario</label><select class="form-select" name="doctrinal_map_id" id="map" required><option value="">Selecciona un mapa</option>@foreach($maps as $map)<option value="{{ $map->id }}" @selected(old('doctrinal_map_id',$manual->exists ? $manual->manualType->doctrinal_map_id : null)==$map->id)>{{ $map->name }}</option>@endforeach</select></div>
 <div class="col-md-6"><label class="form-label" for="manual_type">Tipo de manual</label><select id="manual_type" name="manual_types_id" class="form-select" required><option value="">Selecciona un tipo</option>@foreach($maps as $map)@foreach($map->manualTypes as $type)<option data-map="{{ $map->id }}" value="{{ $type->id }}" @selected(old('manual_types_id',$manual->manual_types_id)==$type->id)>{{ $type->code }} · {{ $type->type_name }}</option>@endforeach @endforeach</select></div>
+<div class="col-md-6">
+    <label class="form-label" for="manual-category">Categoría</label>
+    <select class="form-select" id="manual-category" name="doctrine_category_id" aria-describedby="catalog-hint">
+        <option value="">Sin asignar</option>
+        @foreach($maps as $map)
+            @foreach($map->categories as $category)
+                <option data-map="{{ $map->id }}" value="{{ $category->id }}" @selected(old('doctrine_category_id', $manual->subcategory?->doctrine_category_id) == $category->id)>{{ $category->name }}</option>
+            @endforeach
+        @endforeach
+    </select>
+</div>
+<div class="col-md-6">
+    <label class="form-label" for="manual-subcategory">Subcategoría</label>
+    <select class="form-select" id="manual-subcategory" name="doctrine_subcategory_id" aria-describedby="catalog-hint">
+        <option value="">Sin asignar</option>
+        @foreach($maps as $map)
+            @foreach($map->categories as $category)
+                @foreach($category->subcategories as $sub)
+                    <option data-category="{{ $category->id }}" value="{{ $sub->id }}" @selected(old('doctrine_subcategory_id', $manual->doctrine_subcategory_id) == $sub->id)>{{ $sub->name }}</option>
+                @endforeach
+            @endforeach
+        @endforeach
+    </select>
+</div>
+<div class="col-12 form-text" id="catalog-hint">Puedes completar ambos campos en cualquier fase. El tipo y la categoría dependen del mapa.</div>
 <div class="col-md-6"><label class="form-label" for="classification">Clasificación</label><select class="form-select" id="classification" name="classification" @required(!$manual->exists)><option value="">{{ $manual->exists ? 'Sin información' : 'Selecciona una clasificación' }}</option>@foreach(App\Models\Manual::CLASSIFICATIONS as $value=>$label)<option value="{{ $value }}" @selected(old('classification',$manual->classification)===$value)>{{ $label }}</option>@endforeach</select></div>
 @if($entryPhase === 'published')<div class="col-md-6"><label class="form-label" for="published_on">Fecha de publicación declarada</label><input class="form-control" id="published_on" name="published_on" type="date" required value="{{ old('published_on', $manual->published_on?->format('Y-m-d') ?? today()->format('Y-m-d')) }}"><div class="form-text">Puede ser futura. El manual se incorpora como publicado inmediatamente.</div></div>@endif
 <div class="col-12"><label class="form-label" for="observations">Observaciones</label><textarea class="form-control" name="observations" id="observations" maxlength="255" rows="3">{{ old('observations',$manual->observations) }}</textarea></div>
@@ -44,9 +69,27 @@
 @push('scripts')
 <script src="{{ asset('js/assignment-picker.js') }}?v={{ filemtime(public_path('js/assignment-picker.js')) }}" defer></script>
 <script>
-const mapSelect=document.getElementById('map'), typeSelect=document.getElementById('manual_type');
-function filterTypes(){[...typeSelect.options].forEach(option=>{if(!option.value)return;option.hidden=option.dataset.map!==mapSelect.value;option.disabled=option.hidden;});if(typeSelect.selectedOptions[0]?.disabled)typeSelect.value='';}
-mapSelect.addEventListener('change',filterTypes);filterTypes();
+(() => {
+    const map = document.getElementById('map');
+    const type = document.getElementById('manual_type');
+    const category = document.getElementById('manual-category');
+    const sub = document.getElementById('manual-subcategory');
+    function filter(select, key, value, placeholder) {
+        for (const option of select.options) {
+            if (option.value) option.disabled = option.hidden = option.dataset[key] !== value;
+        }
+        if (select.selectedOptions[0]?.disabled) select.value = '';
+        select.options[0].textContent = placeholder;
+    }
+    function refresh() {
+        filter(type, 'map', map.value, map.value ? 'Selecciona un tipo' : 'Elige primero el mapa');
+        filter(category, 'map', map.value, map.value ? 'Sin asignar' : 'Elige primero el mapa');
+        filter(sub, 'category', category.value, category.value ? 'Selecciona una subcategoría' : 'Elige primero la categoría');
+        sub.required = !!category.value;
+    }
+    map.addEventListener('change', refresh);
+    category.addEventListener('change', refresh);
+    refresh();
+})();
 </script>
 @endpush
-

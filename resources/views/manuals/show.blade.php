@@ -19,6 +19,8 @@
             <dt class="col-sm-3">Estado</dt><dd class="col-sm-9">{{ $manual->is_active ? 'Activo' : 'Inactivo' }} · {{ $manual->is_published ? 'Publicado' : 'En proceso' }}</dd>
             <dt class="col-sm-3">Mapa</dt><dd class="col-sm-9">{{ $manual->manualType?->doctrinalMap?->name ?? 'Sin información' }}</dd>
             <dt class="col-sm-3">Tipo</dt><dd class="col-sm-9">{{ $manual->manualType?->code ?? 'Sin información' }} · {{ $manual->manualType?->type_name ?? '' }}</dd>
+            <dt class="col-sm-3">Categoría</dt><dd class="col-sm-9">{{ $manual->subcategory?->category?->name ?? 'Sin asignar' }}</dd>
+            <dt class="col-sm-3">Subcategoría</dt><dd class="col-sm-9">{{ $manual->subcategory?->name ?? 'Sin asignar' }}</dd>
             <dt class="col-sm-3">Clasificación</dt><dd class="col-sm-9">{{ App\Models\Manual::CLASSIFICATIONS[$manual->classification] ?? 'Sin clasificar (antecedente desconocido)' }}</dd>
             <dt class="col-sm-3">Código</dt><dd class="col-sm-9">{{ $manual->code ?: 'Sin información' }}</dd>
             <dt class="col-sm-3">Fase actual</dt><dd class="col-sm-9">{{ $manual->is_published ? 'Publicado' : $manual->manualPhase->phase_name }} @if (!$manual->is_published && $manual->currentSubstate()) · {{ $manual->currentSubstate()['label'] }} @endif</dd>

@@ -3,17 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\DoctrinalMap;
+use App\Models\Manual;
 use App\Models\ManualPhase;
 use App\Services\DashboardQuery;
 use App\Services\ManualProjection;
 use App\Services\PhaseDurationService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class ProjectionController extends Controller
 {
     public function index(Request $request, DashboardQuery $dashboard, PhaseDurationService $durations, ManualProjection $projection)
     {
-        $request->validate([
+        $filters = $request->validate([
+            'category' => ['nullable', 'integer'], 'subcategory' => ['nullable', 'integer'],
             'q' => ['nullable', 'string', 'max:250'], 'map' => ['nullable', 'integer'],
             'type' => ['nullable', 'integer'], 'classification' => ['nullable', 'in:generated,update,unknown'],
             'phase' => ['nullable', 'in:planning,research,experimentation,edition,cgft'],
@@ -21,19 +25,66 @@ class ProjectionController extends Controller
             'months' => ['nullable', 'integer', 'between:1,24'],
         ]);
         $query = $dashboard->query($request)->where('manuals.is_published', false);
-        $manuals = $query->with(DashboardQuery::RELATIONS)->orderBy('manuals.manual_phases_id')
-            ->orderBy('manuals.manual_name')->orderBy('manuals.id')->paginate(20)->withQueryString();
+        if ($request->filled('category')) {
+            $query->whereHas('subcategory', fn ($q) => $q->where('doctrine_category_id', $filters['category']));
+        }
+        if ($request->filled('subcategory')) {
+            $query->where('doctrine_subcategory_id', $filters['subcategory']);
+        }
+        $manuals = $query->with(['manualType.doctrinalMap', 'subcategory.category', 'manualPhase', 'phaseStates'])
+            ->orderBy('manual_name')->orderBy('id')->get();
         $values = $durations->all();
-        $year = (int) $request->input('year', today()->year);
-        $month = (int) $request->input('start_month', $year === today()->year ? today()->month : 1);
-        $months = (int) $request->input('months', 12);
+        $year = (int) ($filters['year'] ?? today()->year);
+        $month = (int) ($filters['start_month'] ?? ($year === today()->year ? today()->month : 1));
+        $months = (int) ($filters['months'] ?? 12);
         $rangeStart = today()->copy()->setDate($year, $month, 1)->startOfMonth();
         $calendar = collect(range(0, $months - 1))->map(fn ($i) => $rangeStart->copy()->addMonthsNoOverflow($i));
-        $rows = $manuals->getCollection()->map(fn ($manual) => ['manual' => $manual, 'timing' => $manual->timing(),
-            'projection' => $projection->build($manual, $values, today()->copy())]);
-        $maps = DoctrinalMap::with('manualTypes')->get();
+        $rows = $manuals->map(function ($manual) use ($projection, $values, $rangeStart, $months) {
+            $plan = $projection->build($manual, $values, today());
+            $sub = $manual->subcategory;
+            $type = $manual->manualType;
+            $bars = [];
+            foreach ($plan['phases'] as $phase) {
+                $left = max(0, $this->position($phase['start'], $rangeStart));
+                $end = min($months, $this->position($phase['end']->copy()->addDay(), $rangeStart));
+                if ($end > $left) {
+                    $bars[] = $phase + ['left' => $left, 'endPos' => $end];
+                }
+            }
+            $status = ! $plan['start'] ? 'Sin inicio conocido' : ($plan['late'] ? 'Fase vencida' : ($plan['example'] ? 'Ejemplo' : ''));
+
+            return [
+                'manual' => $manual, 'bars' => $bars, 'status' => $status,
+                'map' => $type->doctrinalMap?->name ?? 'Sin mapa',
+                'path' => [$type->code, $sub?->category?->name ?? 'Sin categoría', $sub?->name ?? 'Sin subcategoría'],
+                'order' => [$type->doctrinal_map_id, $type->id, $sub?->doctrine_category_id ?? PHP_INT_MAX, $sub?->id ?? PHP_INT_MAX],
+            ];
+        })->sortBy('order')->values();
+        $maps = DoctrinalMap::with(['manualTypes', 'categories.subcategories'])->get();
         $phases = ManualPhase::orderBy('position')->get();
-        $rangeStart = $calendar->first()->copy()->startOfMonth();
-        return view('projection.index', compact('manuals', 'rows', 'calendar', 'year', 'month', 'months', 'maps', 'phases', 'rangeStart'));
+        $colors = ['planning' => '#29445c', 'research' => '#00a7b5', 'experimentation' => '#d8a64b', 'edition' => '#b52c39', 'cgft' => '#152438'];
+        $data = compact('rows', 'calendar', 'year', 'month', 'months', 'maps', 'phases', 'colors');
+        if ($request->routeIs('reports.schedule')) {
+            $categories = $maps->flatMap->categories;
+            $labels = array_filter([
+                $filters['q'] ?? null, $maps->find($request->integer('map'))?->name,
+                $maps->flatMap->manualTypes->firstWhere('id', $request->integer('type'))?->code,
+                $categories->firstWhere('id', $request->integer('category'))?->name,
+                $categories->flatMap->subcategories->firstWhere('id', $request->integer('subcategory'))?->name,
+                (Manual::CLASSIFICATIONS + ['unknown' => 'Sin información'])[$filters['classification'] ?? ''] ?? null,
+                $phases->firstWhere('slug', $filters['phase'] ?? '')?->phase_name,
+            ], fn ($label) => $label !== null && $label !== '');
+
+            return Pdf::loadView('report.schedule', $data + ['labels' => $labels])
+                ->setPaper('a4', 'portrait')->download('ARTEMIS-cronograma-'.today()->format('Ymd').'.pdf');
+        }
+
+        return view('projection.index', $data);
+    }
+
+    // Each calendar month has the same width, including February.
+    private function position(Carbon $date, Carbon $start): float
+    {
+        return 12 * ($date->year - $start->year) + $date->month - $start->month + ($date->day - 1) / $date->daysInMonth;
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Requests\ManualRequest;
 use App\Models\CommitteeMember;
 use App\Models\CommitteeType;
 use App\Models\DoctrinalMap;
+use Illuminate\Validation\ValidationException;
 use App\Models\Manual;
 use App\Models\ManualCommitteeMember;
 use App\Models\ManualMilitaryUnit;
@@ -74,7 +75,7 @@ class ManualController extends Controller
     private function form(Manual $manual, ?string $entryPhase = null)
     {
         $returnTo = $this->returnTo($manual);
-        $maps = DoctrinalMap::with('manualTypes')->get();
+        $maps = DoctrinalMap::with(['manualTypes', 'categories.subcategories'])->get();
         $entryPhase = $manual->exists ? ($manual->is_published ? 'published' : $manual->manualPhase->slug) : $entryPhase;
         $slug = $entryPhase;
         $entryPhases = ManualPhase::orderBy('position')->get()->filter(fn ($phase) => Gate::allows('createInPhase', [Manual::class, $phase->slug]))->pluck('phase_name', 'slug')->all();
@@ -175,7 +176,8 @@ class ManualController extends Controller
         $manual = DB::transaction(function () use ($data, $workflow, $entryPhase) {
             $phase = ManualPhase::where('slug', $entryPhase === 'published' ? 'cgft' : $entryPhase)->firstOrFail();
             $published = $entryPhase === 'published';
-            $manual = Manual::create(collect($data)->only(['manual_name', 'manual_types_id', 'observations', 'classification', 'research_advances', 'experimentation_advances', 'process_started_on'])->all() + [
+            $this->checkCatalog($data);
+            $manual = Manual::create(collect($data)->only(['manual_name', 'manual_types_id', 'doctrine_subcategory_id', 'observations', 'classification', 'research_advances', 'experimentation_advances', 'process_started_on'])->all() + [
                 'manual_phases_id' => $phase->id, 'is_active' => true, 'is_published' => $published,
                 'published_on' => $published ? $data['published_on'] : null,
                 'research_started_on' => $entryPhase === 'research' ? ($data['phase_started_on'] ?? null) : null,
@@ -189,7 +191,7 @@ class ManualController extends Controller
             } else {
                 abort_if(! empty($data['members']) || ! empty($data['units']), 422, 'El alta de publicados no crea comités anteriores.');
             }
-            $workflow->event($manual, 'created', [], $manual->toArray(), $published ? 'Incorporación directa de publicado; antecedentes no acreditados.' : 'Incorporación en '.$phase->phase_name.'; antecedentes previos no acreditados.');
+            $workflow->event($manual, 'created', [], $this->snapshot($manual), $published ? 'Incorporación directa de publicado; antecedentes no acreditados.' : 'Incorporación en '.$phase->phase_name.'; antecedentes previos no acreditados.');
 
             return $manual;
         });
@@ -201,24 +203,54 @@ class ManualController extends Controller
     {
         $data = $request->validated();
         $manual = DB::transaction(function () use ($data, $id, $workflow) {
+            $this->checkCatalog($data);
             $manual = $workflow->lock($id, $data['version'], 'updateMetadata');
-            $before = $manual->toArray();
+            if (!array_key_exists('doctrine_subcategory_id', $data) && $manual->doctrine_subcategory_id
+                && (int) $manual->manualType->doctrinal_map_id !== (int) $data['doctrinal_map_id']) {
+                throw ValidationException::withMessages(['doctrine_category_id' => 'Al cambiar de mapa, confirma la nueva clasificación o déjala vacía.']);
+            }
+            $before = $this->snapshot($manual);
             foreach (['research' => 'research_advances', 'experimentation' => 'experimentation_advances'] as $slug => $field) {
                 $workflow->resize($manual, $slug, (int) $data[$field]);
             }
-            $manual->fill(collect($data)->only(['manual_name', 'manual_types_id', 'observations', 'classification'])->all());
+            $manual->fill(collect($data)->only(['manual_name', 'manual_types_id', 'doctrine_subcategory_id', 'observations', 'classification'])->all());
             if ($manual->is_published && array_key_exists('published_on', $data)) {
                 $manual->published_on = $data['published_on'];
             }
             $this->syncAssignments($manual, $data);
             $manual->lock_version++;
             $manual->save();
-            $workflow->event($manual, 'edited', $before, $manual->fresh()->load(['manualCommitteeMembers', 'manualMilitaryUnits'])->toArray(), 'Edición de datos y comités');
+            $workflow->event($manual, 'edited', $before, $this->snapshot($manual->fresh()->load(['manualCommitteeMembers', 'manualMilitaryUnits'])), 'Edición de datos y comités');
 
             return $manual;
         });
 
         return redirect($this->returnTo($manual))->with('success', 'Manual actualizado. Se conservó el historial de cumplimiento.');
+    }
+
+    private function snapshot(Manual $manual): array
+    {
+        $snapshot = $manual->toArray();
+        $snapshot['type_label'] = $manual->manualType?->code;
+        $snapshot['category_label'] = $manual->subcategory?->category?->name;
+        $snapshot['subcategory_label'] = $manual->subcategory?->name;
+
+        return $snapshot;
+    }
+
+    // Keep the selected branch stable until the manual and its event have been saved.
+    private function checkCatalog(array $data): void
+    {
+        $map = DoctrinalMap::sharedLock()->findOrFail($data['doctrinal_map_id']);
+        if (! $map->manualTypes()->whereKey($data['manual_types_id'])->sharedLock()->first()) {
+            throw ValidationException::withMessages(['manual_types_id' => 'Selecciona un tipo del mapa vigente.']);
+        }
+        if (! empty($data['doctrine_subcategory_id'])) {
+            $category = $map->categories()->whereKey($data['doctrine_category_id'])->sharedLock()->first();
+            if (! $category?->subcategories()->whereKey($data['doctrine_subcategory_id'])->sharedLock()->first()) {
+                throw ValidationException::withMessages(['doctrine_subcategory_id' => 'La categoría y la subcategoría deben pertenecer al mapa seleccionado.']);
+            }
+        }
     }
 
     private function syncAssignments(Manual $manual, array $data): void
