@@ -2,7 +2,7 @@
 @section('title', 'Nota de fase · '.$phase->phase_name)
 @section('content')
 <div class="page-heading">
-    <div><div class="eyebrow">ARTEMIS · Contexto de fase</div><h1>Nota de {{ $phase->phase_name }}</h1><p class="page-subtitle">{{ $manual->manual_name }} · ART-{{ str_pad($manual->id, 4, '0', STR_PAD_LEFT) }}</p></div>
+    <div><div class="eyebrow">ARTEMIS · Contexto de fase</div><h1>Nota de {{ $phase->phase_name }}</h1><p class="page-subtitle">@include('partials.manual-name') · ART-{{ str_pad($manual->id, 4, '0', STR_PAD_LEFT) }}</p></div>
     <a class="btn btn-light" href="{{ route('manuals.index', ['phase' => $phase->slug, 'q' => $manual->manual_name]) }}">Volver a la matriz</a>
 </div>
 <section class="panel p-4 mb-4" aria-labelledby="phase-note-heading">

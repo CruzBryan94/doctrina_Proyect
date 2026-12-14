@@ -180,7 +180,7 @@ class ManualController extends Controller
             $phase = ManualPhase::where('slug', $entryPhase === 'published' ? 'cgft' : $entryPhase)->firstOrFail();
             $published = $entryPhase === 'published';
             $this->checkCatalog($data);
-            $manual = Manual::create(collect($data)->only(['manual_name', 'manual_types_id', 'doctrine_subcategory_id', 'observations', 'classification', 'research_advances', 'experimentation_advances', 'process_started_on'])->all() + [
+            $manual = Manual::create(collect($data)->only(['manual_name', 'code', 'manual_types_id', 'doctrine_subcategory_id', 'observations', 'classification', 'research_advances', 'experimentation_advances', 'process_started_on'])->all() + [
                 'manual_phases_id' => $phase->id, 'is_active' => true, 'is_published' => $published,
                 'published_on' => $published ? $data['published_on'] : null,
                 'research_started_on' => $entryPhase === 'research' ? ($data['phase_started_on'] ?? null) : null,
@@ -216,7 +216,7 @@ class ManualController extends Controller
             foreach (['research' => 'research_advances', 'experimentation' => 'experimentation_advances'] as $slug => $field) {
                 $workflow->resize($manual, $slug, (int) $data[$field]);
             }
-            $manual->fill(collect($data)->only(['manual_name', 'manual_types_id', 'doctrine_subcategory_id', 'observations', 'classification'])->all());
+            $manual->fill(collect($data)->only(['manual_name', 'code', 'manual_types_id', 'doctrine_subcategory_id', 'observations', 'classification'])->all());
             if ($manual->is_published && array_key_exists('published_on', $data)) {
                 $manual->published_on = $data['published_on'];
             }

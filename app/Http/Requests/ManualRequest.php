@@ -53,6 +53,7 @@ class ManualRequest extends FormRequest
 
         return [
             'manual_name' => ['required', 'string', 'max:250'],
+            'code' => ['sometimes', 'nullable', 'string', 'min:3', 'max:20', 'regex:/\A\p{L}+\z/u'],
             'classification' => [$this->route('id') ? 'sometimes' : 'required', Rule::in(array_keys(\App\Models\Manual::CLASSIFICATIONS))],
             'entry_phase' => [$this->route('id') ? 'prohibited' : 'sometimes', Rule::in(['planning', 'research', 'experimentation', 'edition', 'cgft', 'published'])],
             'phase_started_on' => ['sometimes', 'nullable', 'date_format:Y-m-d', Rule::when($this->filled('process_started_on'), 'after_or_equal:process_started_on')],
@@ -79,9 +80,14 @@ class ManualRequest extends FormRequest
         ];
     }
 
+    public function messages(): array
+    {
+        return ['code.regex' => 'El código del manual solo puede contener letras.'];
+    }
+
     public function attributes(): array
     {
-        return ['doctrine_category_id' => 'categoría', 'doctrine_subcategory_id' => 'subcategoría', 'manual_types_id' => 'tipo de manual', 'doctrinal_map_id' => 'mapa doctrinario', 'research_advances' => 'avances de Investigación', 'experimentation_advances' => 'avances de Experimentación', 'process_started_on' => 'fecha de inicio'];
+        return ['code' => 'código del manual', 'doctrine_category_id' => 'categoría', 'doctrine_subcategory_id' => 'subcategoría', 'manual_types_id' => 'tipo de manual', 'doctrinal_map_id' => 'mapa doctrinario', 'research_advances' => 'avances de Investigación', 'experimentation_advances' => 'avances de Experimentación', 'process_started_on' => 'fecha de inicio'];
     }
 
     public function withValidator($validator): void

@@ -7,7 +7,7 @@
 <p class="muted">Manuales activos y filtros seleccionados. Publicados se cuenta por separado, sin duplicarlo en CGFT. Planificación no genera alertas de permanencia.</p>
 <table><thead><tr><th>Manual / mapa</th><th>Tipo</th><th>Fase / actividad</th><th>Avance</th><th>Tiempo total</th><th>Tiempo en fase</th></tr></thead><tbody>
 @foreach($manuals as $manual)@php($time=$manual->timing())
-<tr><td><strong>{{ $manual->manual_name }}</strong><div class="muted">{{ $manual->manualType->doctrinalMap->name }} · {{ App\Models\Manual::CLASSIFICATIONS[$manual->classification] ?? 'Sin información de clasificación' }}</div></td><td>{{ $manual->manualType->code }}</td><td>{{ $manual->is_published ? 'Publicado' : $manual->manualPhase->phase_name }}<div class="muted">{{ $manual->is_published ? ($manual->published_on?->isFuture() ? 'Publicación futura declarada: ' : 'Fecha declarada: ').($manual->published_on?->format('d/m/Y') ?? 'Sin información') : $manual->currentActivity() }}</div></td><td>
+<tr><td><strong>@include('partials.manual-name')</strong><div class="muted">{{ $manual->manualType->doctrinalMap->name }} · {{ App\Models\Manual::CLASSIFICATIONS[$manual->classification] ?? 'Sin información de clasificación' }}</div></td><td>{{ $manual->manualType->code }}</td><td>{{ $manual->is_published ? 'Publicado' : $manual->manualPhase->phase_name }}<div class="muted">{{ $manual->is_published ? ($manual->published_on?->isFuture() ? 'Publicación futura declarada: ' : 'Fecha declarada: ').($manual->published_on?->format('d/m/Y') ?? 'Sin información') : $manual->currentActivity() }}</div></td><td>
 @php($hasNoPriorTracking=$manual->is_published && $manual->manualPhaseSuphases->isEmpty())
 @if($hasNoPriorTracking)
 Sin seguimiento previo

@@ -34,7 +34,7 @@ tr{page-break-inside:avoid;border-bottom:0.5pt solid #d9e2ea}
 @if($loop->first || $last !== $row['order'])<div class="path"><b>{{ implode('   /   ', $row['path']) }}</b></div>@endif
 @php $last=$row['order']; @endphp
 <table style="margin:0"><tr>
-<td class="name" style="width:31%">{{ $row['manual']->manual_name }}<br><small>{{ $row['manual']->manualPhase->phase_name }} {{ $row['status'] ? '· '.$row['status'] : '' }}</small></td>
+<td class="name" style="width:31%">@include('partials.manual-name', ['manual' => $row['manual']])<br><small>{{ $row['manual']->manualPhase->phase_name }} {{ $row['status'] ? '· '.$row['status'] : '' }}</small></td>
 <td style="width:69%">
 <div style="position:relative;height:17pt;background:#f3f6f9">
 @for($k=0;$k<$n;$k++)

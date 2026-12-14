@@ -17,7 +17,7 @@
 <h2>{{ $metric === 'publications' ? 'Publicaciones' : ($metric === 'cgft' ? 'Envíos a CGFT' : 'Permanencia en '.$phases->firstWhere('slug',$selectedPhase)?->phase_name) }} · {{ $manuals->count() }} manuales distintos</h2>
 <table><thead><tr><th>Manual / mapa</th><th>Tipo / clasificación</th><th>{{ $metric === 'publications' ? 'Publicación declarada' : 'Primera entrada acreditada de las visitas coincidentes' }}</th><th>Evidencia</th></tr></thead><tbody>
 @forelse($manuals as $manual)
-<tr><td>{{ $manual->manual_name }}<div class="muted">{{ $manual->map_name }}</div></td><td>{{ $manual->type_code }} · {{ App\Models\Manual::CLASSIFICATIONS[$manual->classification] ?? 'Sin información' }}</td><td>{{ $manual->effective_on }} {{ $metric === 'publications' && $manual->effective_on > today()->toDateString() ? '· Fecha futura declarada' : '' }}</td><td>{{ $metric === 'publications' ? 'Fecha vigente de publicación' : $manual->matching_visits.' visitas; cuenta una vez' }}</td></tr>
+<tr><td>@include('partials.manual-name')<div class="muted">{{ $manual->map_name }}</div></td><td>{{ $manual->type_code }} · {{ App\Models\Manual::CLASSIFICATIONS[$manual->classification] ?? 'Sin información' }}</td><td>{{ $manual->effective_on }} {{ $metric === 'publications' && $manual->effective_on > today()->toDateString() ? '· Fecha futura declarada' : '' }}</td><td>{{ $metric === 'publications' ? 'Fecha vigente de publicación' : $manual->matching_visits.' visitas; cuenta una vez' }}</td></tr>
 @empty
 <tr><td colspan="4">No hay evidencia fechada para esta selección; consultar cobertura.</td></tr>
 @endforelse

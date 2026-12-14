@@ -2,7 +2,7 @@
 @section('title', 'Ficha del manual')
 @section('content')
 <div class="page-heading">
-    <div><div class="eyebrow">Consulta de manuales</div><h1>{{ $manual->manual_name }}</h1><p class="page-subtitle">Ficha individual · ART-{{ str_pad($manual->id, 4, '0', STR_PAD_LEFT) }}</p></div>
+    <div><div class="eyebrow">Consulta de manuales</div><h1>@include('partials.manual-name')</h1><p class="page-subtitle">Ficha individual · ART-{{ str_pad($manual->id, 4, '0', STR_PAD_LEFT) }}</p></div>
     <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-light" href="{{ route('manuals.index', ['phase' => $manual->manualPhase->slug, 'published' => $manual->is_published ? 1 : 0]) }}">Ver matriz de {{ $manual->is_published ? 'publicados' : $manual->manualPhase->phase_name }}</a>
         @can('updateMetadata', $manual)<a class="btn btn-primary" href="{{ route('manuals.editOneManual', ['id' => $manual->id]) }}">Editar datos del manual</a>@endcan

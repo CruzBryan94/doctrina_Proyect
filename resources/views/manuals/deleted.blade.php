@@ -13,7 +13,7 @@
         @foreach($manuals as $manual)
             @php($deadline = $manual->deleted_at->copy()->addDays(7))
             <tr>
-                <td><div class="manual-title">{{ $manual->manual_name }}</div><span class="manual-meta">{{ $manual->manualType->doctrinalMap->name }} · {{ $manual->manualType->type_name }}</span></td>
+                <td><div class="manual-title">@include('partials.manual-name')</div><span class="manual-meta">{{ $manual->manualType->doctrinalMap->name }} · {{ $manual->manualType->type_name }}</span></td>
                 <td>{{ $manual->manualPhase->phase_name }}{{ $manual->is_published ? ' · Publicado' : '' }}</td>
                 <td>{{ $manual->deleted_at->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</td>
                 <td>{{ $manual->deletedBy?->name ?? 'Cuenta no disponible' }}</td>

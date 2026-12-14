@@ -26,7 +26,7 @@
                     @php($manual=$row['manual'])
                     <div class="projection-row">
                         <div class="projection-name">
-                            @can('view',$manual)<a href="{{ route('manuals.show',$manual) }}">{{ $manual->manual_name }}</a>@else<strong>{{ $manual->manual_name }}</strong>@endcan
+                            @can('view',$manual)<a href="{{ route('manuals.show',$manual) }}">@include('partials.manual-name')</a>@else<strong>@include('partials.manual-name')</strong>@endcan
                             <small>{{ $manual->manualPhase->phase_name }} @if($row['status']) · <b>{{ $row['status'] }}</b>@endif</small>
                         </div>
                         <div class="projection-track">

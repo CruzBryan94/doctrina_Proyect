@@ -123,18 +123,18 @@ class ManualProductivity
 
     public function listing(array $filters, string $from, string $to, string $metric, ?string $phase): Builder
     {
-        $columns = ['manuals.id as manual_id', 'manuals.manual_name', 'manuals.classification', 'productivity_type.code as type_code', 'productivity_map.name as map_name'];
+        $columns = ['manuals.id as manual_id', 'manuals.manual_name', 'manuals.code', 'manuals.classification', 'productivity_type.code as type_code', 'productivity_map.name as map_name'];
         if ($metric === 'publications') {
             return $this->publications($filters, $from, $to)->select($columns)->addSelect('manuals.published_on as effective_on')->orderBy('manuals.published_on')->orderBy('manuals.id');
         }
         if ($metric === 'cgft') {
             return $this->cgftTransfers($filters, $from, $to)->select($columns)->selectRaw('MIN(productivity_visit.entered_on) as effective_on, COUNT(*) as matching_visits')
-                ->groupBy('manuals.id', 'manuals.manual_name', 'manuals.classification', 'productivity_type.code', 'productivity_map.name')->orderBy('effective_on')->orderBy('manuals.id');
+                ->groupBy('manuals.id', 'manuals.manual_name', 'manuals.code', 'manuals.classification', 'productivity_type.code', 'productivity_map.name')->orderBy('effective_on')->orderBy('manuals.id');
         }
 
         return $this->presence($filters, $from, $to)->where('productivity_phase.slug', $phase)->select($columns)
             ->selectRaw('MIN(productivity_visit.entered_on) as effective_on, COUNT(*) as matching_visits')
-            ->groupBy('manuals.id', 'manuals.manual_name', 'manuals.classification', 'productivity_type.code', 'productivity_map.name')->orderBy('effective_on')->orderBy('manuals.id');
+            ->groupBy('manuals.id', 'manuals.manual_name', 'manuals.code', 'manuals.classification', 'productivity_type.code', 'productivity_map.name')->orderBy('effective_on')->orderBy('manuals.id');
     }
 
     public function periods(array $filters): array

@@ -28,7 +28,7 @@
         @if(auth()->user()->is_active && auth()->user()->hasRole('admin'))<a @if(request()->routeIs('phase-durations.*')) class="active" aria-current="page" @endif href="{{ route('phase-durations.index') }}" aria-label="Plazos por fase" title="Plazos por fase"><i class="fas fa-clock" aria-hidden="true"></i><span class="app-nav-label">Plazos por fase</span></a>@endif
         @can('catalogs.manage')<a href="{{ route('members.index') }}" aria-label="Miembros de comités" title="Miembros de comités"><i class="fas fa-user-friends" aria-hidden="true"></i><span class="app-nav-label">Miembros de comités</span></a><a href="{{ route('militaryUnits.index') }}" aria-label="Unidades militares" title="Unidades militares"><i class="fas fa-building" aria-hidden="true"></i><span class="app-nav-label">Unidades militares</span></a>@endcan
     </nav>
-    <div class="sidebar-foot"><span class="status-dot"></span> Control del proceso doctrinario<small>Planificar · Investigar · Publicar</small><small>V.{{ config('release.number') }}</small></div>
+    <div class="sidebar-foot"><span class="status-dot"></span> Control del proceso doctrinario<small>Planificar · Investigar · Publicar</small><small>V{{ config('release.number') }}</small></div>
 </aside>
 <button class="app-sidebar-backdrop" type="button" data-sidebar-backdrop aria-label="Cerrar menú" hidden></button>
 <div class="app-workspace">
@@ -36,7 +36,10 @@
     <main id="main" class="app-main">
         @yield('content')
     </main>
-    <footer class="app-footer">ARTEMIS <span>Seguimiento de manuales y publicaciones militares</span></footer>
+    <footer class="app-footer d-flex flex-wrap justify-content-between gap-2">
+        <div>ARTEMIS</div>
+        <div class="app-footer-credits fw-normal text-break">Dev by: Capt Cruz Bryan - Gestión: Tcrn EM Simbaña Gabriel</div>
+    </footer>
 </div>
 @include('partials.alert-modal')
 <script src="{{ asset('js/artemis-sidebar.js') }}?v={{ filemtime(public_path('js/artemis-sidebar.js')) }}" defer></script>

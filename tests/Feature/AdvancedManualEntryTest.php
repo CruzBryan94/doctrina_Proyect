@@ -96,6 +96,35 @@ class AdvancedManualEntryTest extends TestCase
         $this->assertDatabaseHas('manual_military_units', ['military_units_id' => $unitId, 'committee_type_id' => 3]);
     }
 
+    public function test_manual_code_can_be_set_changed_or_cleared_in_each_phase(): void
+    {
+        foreach ([
+            'planning' => 'planificador', 'research' => 'investigador', 'experimentation' => 'experimentador',
+            'edition' => 'edición', 'cgft' => 'cgft', 'published' => 'publicados',
+        ] as $phase => $role) {
+            $this->actor($role);
+            $payload = $this->payload($phase) + ['published_on' => today()->toDateString()];
+            $this->get(route('manuals.newManual', ['entry_phase' => $phase]))->assertOk()->assertSee('Código del manual');
+            foreach (['AB', 'ABC1', str_repeat('A', 21), 'AB C'] as $invalid) {
+                $this->postJson(route('manuals.store'), $payload + ['code' => $invalid])->assertJsonValidationErrors('code');
+            }
+            $this->post(route('manuals.store'), $payload + ['code' => 'ÁBC'])->assertRedirect()->assertSessionHasNoErrors();
+            $manual = Manual::latest('id')->firstOrFail();
+            $this->assertSame('ÁBC', $manual->code);
+            $this->get(route('manuals.show', $manual->id))->assertOk()->assertSee('ALTA AISLADA DE PRUEBA · ÁBC');
+            $this->get(route('manuals.editOneManual', $manual->id))->assertOk()->assertSee('value="ÁBC"', false);
+
+            unset($payload['entry_phase']);
+            $url = route('manuals.updateOneManual', $manual->id);
+            $this->put($url, $payload + ['version' => 0])->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertSame('ÁBC', $manual->fresh()->code);
+            $this->put($url, $payload + ['version' => 1, 'code' => 'Nuevo'])->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertSame('Nuevo', $manual->fresh()->code);
+            $this->put($url, $payload + ['version' => 2, 'code' => ''])->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertNull($manual->fresh()->code);
+        }
+    }
+
     public function test_future_process_and_phase_starts_report_zero_elapsed_days(): void
     {
         $this->actor('investigador');
