@@ -2,6 +2,12 @@
     const table = document.getElementById('workflow-matrix');
     if (!table) return;
     const queues = new WeakMap();
+    const dateTimers = new WeakMap();
+    const pendingActivities = new WeakMap();
+    const cancelDateSave = cell => {
+        clearTimeout(dateTimers.get(cell));
+        dateTimers.delete(cell);
+    };
     const editionValues = cell => Object.fromEntries([...cell.querySelectorAll('.edition-field')].map(input => [input.dataset.field, input.value || null]));
     const cellDirty = cell => cell.querySelector('.completion-toggle').checked !== (cell.dataset.saved === '1') || (cell.querySelector('.completion-toggle').checked && cell.querySelector('.completion-date').value !== cell.dataset.date) || (cell.classList.contains('edition-cell') && JSON.stringify(editionValues(cell)) !== cell.dataset.fields);
     const startDirty = row => {
@@ -61,8 +67,14 @@
         row.dataset.queued = Number(row.dataset.queued || 0) + 1;
         row.querySelector('.advance').disabled = true;
         const revision = cell?.dataset.revision || '0';
+        const pending = cell ? {revision, payload: JSON.stringify(payload)} : null;
+        if (cell) pendingActivities.set(cell, pending);
         const task = async () => {
-            if (!row.isConnected || row.dataset.conflict || row.dataset.moved) { row.dataset.queued--; return; }
+            if (!row.isConnected || row.dataset.conflict || row.dataset.moved) {
+                row.dataset.queued--;
+                if (cell && pendingActivities.get(cell) === pending) pendingActivities.delete(cell);
+                return;
+            }
             row.dataset.busy = '1';
             row.querySelector('.advance').disabled = true;
             if (cell) { cell.classList.add('saving'); cell.classList.remove('error'); cell.querySelector('.cell-state').textContent = 'Guardando…'; }
@@ -152,6 +164,7 @@
                 } else notice(message, true);
             } finally {
                 clearTimeout(timeout); row.dataset.busy = ''; row.dataset.queued--; cell?.classList.remove('saving');
+                if (cell && pendingActivities.get(cell) === pending) pendingActivities.delete(cell);
                 refreshAdvance(row);
             }
         };
@@ -164,18 +177,29 @@
         }
         const cell = event.target.closest('.matrix-cell');
         if (!cell || !event.target.matches('.edition-field,.completion-date,.completion-toggle')) return;
+        cancelDateSave(cell);
         cell.querySelector('.retry-save')?.remove();
         cell.dataset.revision = Number(cell.dataset.revision || 0) + 1;
         cell.querySelector('.cell-state').textContent = 'Sin guardar';
         refreshAdvance(cell.closest('tr'));
+        // A calendar or the DD/MM/YYYY adapter can emit input without a final change.
+        // Save a complete, valid date even when focus stays in the same cell.
+        if (event.target.matches('.completion-date') && cell.querySelector('.completion-toggle').checked &&
+            event.target.value && event.target.validity.valid) {
+            dateTimers.set(cell, setTimeout(() => {
+                dateTimers.delete(cell);
+                saveActivity(cell, event.target, false);
+            }, 400));
+        }
     });
-    table.addEventListener('change', event => {
-        const cell = event.target.closest('.matrix-cell');
-        if (!cell || event.target.matches('.responsible-query')) return;
+    const saveActivity = (cell, target, reportInvalid = true) => {
+        cancelDateSave(cell);
         const row = cell.closest('tr');
+        if (!row.isConnected || row.dataset.conflict || row.dataset.moved) return;
         const checkbox = cell.querySelector('.completion-toggle');
         const date = cell.querySelector('.completion-date');
-        if (event.target === checkbox) {
+        if (checkbox.disabled) return;
+        if (target === checkbox) {
             if (checkbox.checked) {
                 const start = row.querySelector('.phase-start');
                 if (cell.dataset.saved !== '1' && (!start.value || startDirty(row))) {
@@ -190,20 +214,30 @@
                 date.disabled = false;
                 window.ArtemisDates.sync(date);
                 if (!date.value) { cell.querySelector('.cell-state').textContent = 'Fecha obligatoria'; window.ArtemisDates.focus(date); return; }
-            } else if (cell.dataset.saved === '0' && !Number(row.dataset.queued) && !cell.classList.contains('edition-cell')) {
+            } else if (cell.dataset.saved === '0' && !pendingActivities.has(cell) && !cell.classList.contains('edition-cell')) {
                 showCell(cell, false, '', 'Pendiente'); refreshAdvance(row); return;
             }
         }
         if (checkbox.checked && !date.value) { cell.querySelector('.cell-state').textContent = 'Fecha obligatoria'; return; }
-        if (checkbox.checked && !date.checkValidity()) { notice('Ingresa una fecha de cumplimiento válida, sin superar la fecha actual.', true); return; }
+        if (checkbox.checked && (!date.validity.valid || cell.querySelector('.date-text:invalid'))) {
+            if (reportInvalid) notice('Ingresa una fecha de cumplimiento válida, dentro del período permitido.', true);
+            return;
+        }
         if (cell.querySelector('.edition-field:invalid')) return;
-        if (!cellDirty(cell) && !Number(row.dataset.queued)) {
+        if (!cellDirty(cell) && !pendingActivities.has(cell)) {
             showCell(cell, checkbox.checked, date.value, checkbox.checked ? 'Guardado' : 'Pendiente');
             refreshAdvance(row);
             return;
         }
         const payload = {action:'activity', activity_id:Number(cell.dataset.activity), is_completed:checkbox.checked, completation_date:checkbox.checked ? date.value : null, ...(cell.classList.contains('edition-cell') ? editionValues(cell) : {})};
+        const pending = pendingActivities.get(cell);
+        if (pending && pending.payload === JSON.stringify(payload) && pending.revision === (cell.dataset.revision || '0')) return;
         save(row, payload, cell);
+    };
+    table.addEventListener('change', event => {
+        const cell = event.target.closest('.matrix-cell');
+        if (!cell || !event.target.matches('.edition-field,.completion-date,.completion-toggle')) return;
+        saveActivity(cell, event.target);
     });
     table.addEventListener('click', async event => {
         const row = event.target.closest('tr[data-manual]');
