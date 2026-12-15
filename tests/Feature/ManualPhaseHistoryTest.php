@@ -131,14 +131,14 @@ class ManualPhaseHistoryTest extends TestCase
         $this->assertSame(0, ManualPhaseVisit::where('manual_id', $manual->id)->count());
     }
 
-    public function test_declared_future_publication_is_separate_from_real_cgft_departure(): void
+    public function test_workflow_publication_uses_legalizado_for_publication_and_cgft_departure(): void
     {
         $manual = $this->manual('cgft');
         $manual->manualPhaseSuphases()->where('manual_phases_id', $manual->manual_phases_id)->update(['is_completed' => true, 'completation_date' => '2026-03-10']);
         $this->change($manual, 'advance', ['published_on' => '2027-01-01'])->assertOk()->assertJsonPath('published', true);
-        $this->assertSame('2027-01-01', $manual->fresh()->published_on->toDateString());
+        $this->assertSame('2026-03-10', $manual->fresh()->published_on->toDateString());
         $this->assertSame('2026-03-10', ManualPhaseVisit::where('manual_id', $manual->id)->sole()->exited_on->toDateString());
-        $this->assertSame('2027-01-01', $manual->events()->where('action', 'advance')->first()->after['published_on']);
+        $this->assertSame('2026-03-10', $manual->events()->where('action', 'advance')->first()->after['published_on']);
     }
 
     public function test_history_failure_rolls_back_manual_transition_and_event_together(): void

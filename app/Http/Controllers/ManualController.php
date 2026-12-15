@@ -213,6 +213,7 @@ class ManualController extends Controller
                 throw ValidationException::withMessages(['doctrine_category_id' => 'Al cambiar de mapa, confirma la nueva clasificación o déjala vacía.']);
             }
             $before = $this->snapshot($manual);
+            $workflow->correctDates($manual, $data);
             foreach (['research' => 'research_advances', 'experimentation' => 'experimentation_advances'] as $slug => $field) {
                 $workflow->resize($manual, $slug, (int) $data[$field]);
             }

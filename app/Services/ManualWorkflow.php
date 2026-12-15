@@ -114,6 +114,56 @@ class ManualWorkflow
         return $manual;
     }
 
+    private function setPhaseStart(Manual $manual, string $date): void
+    {
+        $phase = $manual->manualPhase;
+        $previousDates = $manual->manualPhaseSuphases->filter(fn ($row) => $row->manual_phases_id !== $phase->id && $row->is_completed && $row->catalogSubphase->manualPhase->position < $phase->position)->pluck('completation_date');
+        $ownDates = $manual->manualPhaseSuphases->where('manual_phases_id', $phase->id)->where('is_completed', true)->pluck('completation_date');
+        if (($manual->process_started_on && $date < $manual->process_started_on->toDateString()) || $previousDates->contains(fn ($d) => $d && $d->toDateString() > $date) || $ownDates->contains(fn ($d) => $d && $d->toDateString() < $date)) {
+            throw ValidationException::withMessages(['started_on' => 'El inicio debe respetar las fechas de las fases anteriores y no superar el cumplimiento ya registrado.']);
+        }
+        $state = $manual->phaseStates->firstWhere('manual_phase_id', $phase->id);
+        if (! $state) {
+            throw ValidationException::withMessages(['phase_started_on' => 'Esta fase no tiene seguimiento registrado.']);
+        }
+        $state->update(['started_on' => $date]);
+        foreach ($manual->manualPhaseSuphases->where('manual_phases_id', $phase->id) as $activity) {
+            EditionActivity::validate($activity, [], $state->started_on);
+        }
+        if ($phase->slug === 'research') {
+            $manual->research_started_on = ! $manual->research_started_on || $date < $manual->research_started_on->toDateString() ? $date : $manual->research_started_on;
+        }
+    }
+
+    public function correctDates(Manual $manual, array $data): void
+    {
+        if (array_key_exists('process_started_on', $data)) {
+            $date = $data['process_started_on'];
+            if ($date !== $manual->process_started_on?->toDateString()) {
+                $evidence = $manual->phaseStates->map(fn ($state) => $state->manual_phase_id === $manual->manual_phases_id && array_key_exists('phase_started_on', $data) ? ($data['phase_started_on'] ? \Carbon\Carbon::parse($data['phase_started_on']) : null) : $state->started_on)
+                    ->merge(\App\Models\ManualPhaseSuphase::where('manuals_id', $manual->id)->pluck('completation_date'));
+                if ($date && ($evidence->contains(fn ($value) => $value && $value->toDateString() < $date)
+                    || ($manual->published_on && $date > $manual->published_on->toDateString())
+                    || \App\Models\ManualPhaseVisit::where('manual_id', $manual->id)->where(fn ($q) => $q->whereNotNull('exit_event_id')->orWhere('entry_basis', 'transition'))->whereNotNull('entered_on')->whereDate('entered_on', '<', $date)->exists())) {
+                    throw ValidationException::withMessages(['process_started_on' => 'El inicio del proceso no puede superar los inicios ni los cumplimientos registrados.']);
+                }
+                $manual->process_started_on = $date;
+            }
+        }
+        if (! array_key_exists('phase_started_on', $data) || $data['phase_started_on'] === $manual->currentStart()?->toDateString()) {
+            return;
+        }
+        abort_if($manual->is_published, 422, 'No se puede modificar el inicio de una fase cerrada desde la edición de un publicado.');
+        Gate::authorize('update', $manual);
+        if (! $data['phase_started_on']) {
+            throw ValidationException::withMessages(['phase_started_on' => 'Registra una fecha de inicio válida; no se puede retirar un inicio conocido.']);
+        }
+        $before = ['phase' => $manual->manualPhase->slug, 'started_on' => $manual->currentStart()?->toDateString()];
+        $this->setPhaseStart($manual, $data['phase_started_on']);
+        $this->synchronizeSubstates($manual);
+        $this->event($manual, 'start', $before, ['phase' => $manual->manualPhase->slug, 'started_on' => $data['phase_started_on']], 'Corrección del inicio desde Editar manual');
+    }
+
     public function change(int $id, array $data): Manual
     {
         return DB::transaction(function () use ($id, $data) {
@@ -124,21 +174,8 @@ class ManualWorkflow
             }
             $before = ['phase' => $phase->slug, 'published' => $manual->is_published, 'substate' => $manual->currentSubstate()];
             if ($data['action'] === 'start') {
-                $date = $data['started_on'];
-                $previousDates = $manual->manualPhaseSuphases->filter(fn ($row) => $row->manual_phases_id !== $phase->id && $row->is_completed && $row->catalogSubphase->manualPhase->position < $phase->position)->pluck('completation_date');
-                $ownDates = $manual->manualPhaseSuphases->where('manual_phases_id', $phase->id)->where('is_completed', true)->pluck('completation_date');
-                if (($manual->process_started_on && $date < $manual->process_started_on->toDateString()) || $previousDates->contains(fn ($d) => $d && $d->toDateString() > $date) || $ownDates->contains(fn ($d) => $d && $d->toDateString() < $date)) {
-                    throw ValidationException::withMessages(['started_on' => 'El inicio debe respetar las fechas de las fases anteriores y no superar el cumplimiento ya registrado.']);
-                }
-                $state = $manual->phaseStates->firstWhere('manual_phase_id', $phase->id);
-                $before['started_on'] = $state->started_on?->toDateString();
-                $state->update(['started_on' => $date]);
-                foreach ($manual->manualPhaseSuphases->where('manual_phases_id', $phase->id) as $activity) {
-                    EditionActivity::validate($activity, [], $state->started_on);
-                }
-                if ($phase->slug === 'research') {
-                    $manual->research_started_on = ! $manual->research_started_on || $date < $manual->research_started_on->toDateString() ? $date : $manual->research_started_on;
-                }
+                $before['started_on'] = $manual->currentStart()?->toDateString();
+                $this->setPhaseStart($manual, $data['started_on']);
             } elseif ($data['action'] === 'activity') {
                 $row = $manual->manualPhaseSuphases->firstWhere('catalog_subphases_id', $data['activity_id']);
                 abort_unless($row && $row->manual_phases_id === $phase->id, 422, 'Esta actividad no pertenece a la fase actual del manual.');
