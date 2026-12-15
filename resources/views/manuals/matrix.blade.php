@@ -11,7 +11,8 @@
 @if(!request()->boolean('published') && auth()->user()->canExportPhase($phase))
 <a class="btn btn-outline-primary export-phase" href="{{ route('manuals.excel', $phase->slug) }}" title="Descarga toda la fase con sus transferidos, sin aplicar filtros"><i class="fas fa-file-excel" aria-hidden="true"></i> Descargar Excel</a>
 @endif
-@can('viewAny', App\Models\Manual::class)<a class="btn btn-outline-secondary" href="{{ route('manuals.deleted') }}"><i class="fas fa-trash-restore" aria-hidden="true"></i> Papelera</a>@endcan @can('create', App\Models\Manual::class)<a class="btn btn-primary" href="{{ route('manuals.newManual') }}"><i class="fas fa-plus" aria-hidden="true"></i> Nuevo manual</a>@endcan</div></div>
+@php($newManualPhase = request()->boolean('published') ? 'published' : $phase->slug)
+@can('viewAny', App\Models\Manual::class)<a class="btn btn-outline-secondary" href="{{ route('manuals.deleted') }}"><i class="fas fa-trash-restore" aria-hidden="true"></i> Papelera</a>@endcan @can('createInPhase', [App\Models\Manual::class, $newManualPhase])<a class="btn btn-primary" href="{{ route('manuals.newManual', ['entry_phase' => $newManualPhase]) }}"><i class="fas fa-plus" aria-hidden="true"></i> Nuevo manual</a>@endcan</div></div>
 <nav class="phase-tabs" aria-label="Fases">@foreach($phases as $item)<a href="{{ route('manuals.index', ['phase' => $item->slug]) }}" class="{{ $item->id === $phase->id && !request()->boolean('published') ? 'active' : '' }}">{{ $item->position }}. {{ $item->phase_name }}</a>@endforeach
 @if($phases->contains('slug','cgft'))<a class="{{ request()->boolean('published') ? 'active' : '' }}" href="{{ route('manuals.index', ['phase'=>'cgft','published'=>1]) }}"><i class="fas fa-check-circle" aria-hidden="true"></i> Publicados</a>@endif</nav>
 <div class="panel matrix-panel">

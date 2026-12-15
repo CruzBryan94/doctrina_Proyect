@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading"><div><div class="eyebrow">Gestión del manual</div><h1>{{ $manual->exists ? 'Editar manual' : 'Crear nuevo manual' }}</h1><p class="page-subtitle">{{ $manual->exists ? 'Los cambios generales conservan el avance y el historial.' : 'Elige la fase de incorporación. Los antecedentes desconocidos se conservan sin información.' }}</p></div><a href="{{ $returnTo }}" class="btn btn-light">Volver a la matriz</a></div>
 @if(!$manual->exists)
-<form method="GET" action="{{ route('manuals.newManual') }}" class="filters"><div><label for="entry-choice">Fase de incorporación</label><select id="entry-choice" name="entry_phase" class="form-select">@foreach($entryPhases as $slug=>$name)<option value="{{ $slug }}" @selected($entryPhase===$slug)>{{ $name }}</option>@endforeach</select></div><button type="submit" class="btn btn-light">Elegir fase</button><span class="form-text">Elige antes de llenar los datos.</span></form>
+<form method="GET" action="{{ route('manuals.newManual') }}" class="filters"><div><label for="entry-choice">Fase de incorporación</label><select id="entry-choice" name="entry_phase" class="form-select" onchange="this.form.requestSubmit()">@foreach($entryPhases as $slug=>$name)<option value="{{ $slug }}" @selected($entryPhase===$slug)>{{ $name }}</option>@endforeach</select></div><span class="form-text">Elige antes de llenar los datos.</span></form>
 @endif
 <form method="POST" action="{{ $manual->exists ? route('manuals.updateOneManual',$manual->id) : route('manuals.store') }}" id="manual-form">
 @csrf @if(!$manual->exists)<input type="hidden" name="entry_phase" value="{{ $entryPhase }}">@endif <input type="hidden" name="return_to" value="{{ $returnTo }}"> @if($manual->exists)@method('PUT')<input type="hidden" name="version" value="{{ $manual->lock_version }}">@endif
@@ -62,7 +62,7 @@
 <input type="hidden" name="present_units[]" value="{{ $committee->id }}">
 @endif
 </div>@endforeach</div></div>
-@else<div class="status-banner"><i class="fas fa-info-circle" aria-hidden="true"></i> {{ !$manual->exists || $manual->manualPhase->slug==='planning' ? 'En Planificación no se asignan comités.' : 'Esta fase conserva los comités de las fases anteriores.' }} Los comités se gestionan únicamente durante Investigación y Experimentación, cada fase con sus propios integrantes.</div>@endif
+@elseif($entryPhase === 'planning')<div class="status-banner"><i class="fas fa-info-circle" aria-hidden="true"></i> En Planificación no se asignan comités. Los comités se gestionan únicamente durante Investigación y Experimentación, cada fase con sus propios integrantes.</div>@endif
 </div><div>
 <div class="panel"><div class="panel-heading"><h2>Avances por fase</h2></div><div class="panel-body"><p class="form-text">Investigación admite de 2 a 6 avances y Experimentación de 2 a 5. Las actividades fijas se mantienen.</p>
 @foreach(['research_advances'=>'Investigación','experimentation_advances'=>'Experimentación'] as $field=>$label)
