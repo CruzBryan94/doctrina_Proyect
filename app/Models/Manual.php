@@ -88,6 +88,25 @@ class Manual extends Model
         return $this->hasMany(ManualEvent::class)->latest('id');
     }
 
+    public function publicationRecord(): array
+    {
+        $event = $this->events()->where('action', 'publication_recorded')->first();
+        $publication = $event?->after['publication'] ?? [];
+
+        return array_replace(
+            ['order_number' => null, 'order_date' => null],
+            is_array($publication) ? $publication : [],
+            ['published_on' => $this->published_on?->toDateString()],
+        );
+    }
+
+    public function publicationPending(): bool
+    {
+        if ($this->is_published) return false;
+        $cgft = ManualPhase::where('slug', 'cgft')->first();
+        return $cgft && $this->manual_phases_id === $cgft->id && $this->progress() >= 100;
+    }
+
     public function deletedBy()
     {
         return $this->belongsTo(User::class, 'deleted_by');

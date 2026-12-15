@@ -9,6 +9,39 @@ use Carbon\Carbon;
 class PublishedManualValidity
 {
     private ?\Illuminate\Support\Collection $phases = null;
+
+    public function dashboardStatus(Manual $manual, Carbon $asOf): array
+    {
+        if (! $manual->is_published) {
+            return ['message' => '', 'class' => 'unknown'];
+        }
+
+        $plan = $this->build($manual, $asOf);
+        if (! $plan['start']) {
+            return ['message' => 'Sin fecha de publicación', 'class' => 'unknown'];
+        }
+
+        $today = $asOf->copy()->startOfDay();
+        if ($today->gte($plan['expires'])) {
+            return ['message' => 'Vigencia vencida: '.$plan['expires']->format('d/m/Y'), 'class' => 'expired'];
+        }
+
+        $remaining = $today->diff($plan['expires']);
+        if ($remaining->y === 0 && $remaining->m === 0) {
+            return ['message' => 'Vigente: menos de un mes', 'class' => 'valid'];
+        }
+
+        $parts = [];
+        if ($remaining->y > 0) {
+            $parts[] = $remaining->y.' '.($remaining->y === 1 ? 'año' : 'años');
+        }
+        if ($remaining->m > 0) {
+            $parts[] = $remaining->m.' '.($remaining->m === 1 ? 'mes' : 'meses');
+        }
+
+        return ['message' => 'Vigente: quedan '.implode(' y ', $parts), 'class' => 'valid'];
+    }
+
     public function remainingMessage(Manual $manual, Carbon $asOf): string
     {
         if (! $manual->is_published) {

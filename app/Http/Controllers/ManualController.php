@@ -29,8 +29,18 @@ class ManualController extends Controller
         $slug = $request->query('phase', $phases->first()?->slug);
         $phase = $phases->firstWhere('slug', $slug);
         abort_unless($phase, 403);
-        $query = Manual::with(ManualWorkflow::RELATIONS)->where('manual_phases_id', $phase->id)->where('is_active', true);
-        $query->where('is_published', $request->boolean('published'));
+        $query = Manual::with(ManualWorkflow::RELATIONS)->where('is_active', true);
+        if ($request->boolean('published')) {
+            $cgftId = ManualPhase::where('slug', 'cgft')->value('id');
+            $query->where(function ($q) use ($cgftId) {
+                $q->where('is_published', true)->orWhere(function ($pending) use ($cgftId) {
+                    $pending->where('is_published', false)->where('manual_phases_id', $cgftId)
+                        ->whereHas('manualPhaseSuphases', fn ($activities) => $activities->where('manual_phases_id', $cgftId)->completedForWorkflow(), '=', 2);
+                });
+            });
+        } else {
+            $query->where('manual_phases_id', $phase->id)->where('is_published', false);
+        }
         $query->matchingFilters($request);
         $summaryQuery = (clone $query)->setEagerLoads([])->select(['manuals.id', 'manuals.research_advances', 'manuals.experimentation_advances', 'manuals.is_published'])
             ->withCount([
@@ -193,6 +203,9 @@ class ManualController extends Controller
                 $workflow->synchronizeSubstates($manual);
             } else {
                 abort_if(! empty($data['members']) || ! empty($data['units']), 422, 'El alta de publicados no crea comités anteriores.');
+                $workflow->event($manual, 'publication_recorded', [], ['publication' => [
+                    'published_on' => $data['published_on'], 'order_number' => $data['publication_order_number'], 'order_date' => $data['publication_order_date'],
+                ]], 'Publicación directa');
             }
             $workflow->event($manual, 'created', [], $this->snapshot($manual), $published ? 'Incorporación directa de publicado; antecedentes no acreditados.' : 'Incorporación en '.$phase->phase_name.'; antecedentes previos no acreditados.');
 
@@ -200,6 +213,41 @@ class ManualController extends Controller
         });
 
         return redirect()->route('manuals.index', ['phase' => $manual->manualPhase->slug, 'published' => $manual->is_published ? 1 : 0])->with('success', $manual->is_published ? 'Manual publicado incorporado.' : 'Manual creado con 0 % en su fase de incorporación.');
+    }
+
+    public function updatePublication(Request $request, int $id)
+    {
+        foreach ($request->all() as $key => $value) {
+            if (is_string($value)) {
+                $request->merge([$key => trim($value)]);
+            }
+        }
+        $data = $request->validate([
+            'published_on' => ['required', 'date_format:Y-m-d'],
+            'publication_order_number' => ['required', 'string', 'max:60'],
+            'publication_order_date' => ['required', 'date_format:Y-m-d'],
+            'version' => ['required', 'integer', 'min:0'],
+        ]);
+        DB::transaction(function () use ($id, $data) {
+            $manual = Manual::with(ManualWorkflow::RELATIONS)->lockForUpdate()->findOrFail($id);
+            abort_if($manual->lock_version !== (int) $data['version'], 409, 'Otro usuario modificó la publicación. Recarga antes de corregirla.');
+            abort_unless($manual->publicationPending() || $manual->is_published, 409, 'El manual ya no está pendiente de publicación.');
+            Gate::authorize('createPublished', Manual::class);
+            if ($manual->publicationPending() && ($manual->manualPhase->slug !== 'cgft' || $manual->progress() < 100)) {
+                throw ValidationException::withMessages(['publication' => 'CGFT debe permanecer completo antes de publicar.']);
+            }
+            $before = ['publication' => $manual->publicationRecord()];
+            if (! $manual->is_published) {
+                $manual->is_published = true;
+            }
+            $manual->published_on = $data['published_on'];
+            $manual->lock_version++;
+            $manual->save();
+            app(ManualWorkflow::class)->event($manual, 'publication_recorded', $before, ['publication' => [
+                'published_on' => $data['published_on'], 'order_number' => $data['publication_order_number'], 'order_date' => $data['publication_order_date'],
+            ]], 'Registro o corrección de datos de publicación');
+        });
+        return back()->with('success', 'Datos de publicación guardados.');
     }
 
     public function update(ManualRequest $request, int $id, ManualWorkflow $workflow)
@@ -218,9 +266,6 @@ class ManualController extends Controller
                 $workflow->resize($manual, $slug, (int) $data[$field]);
             }
             $manual->fill(collect($data)->only(['manual_name', 'code', 'manual_types_id', 'doctrine_subcategory_id', 'observations', 'classification'])->all());
-            if ($manual->is_published && array_key_exists('published_on', $data)) {
-                $manual->published_on = $data['published_on'];
-            }
             $this->syncAssignments($manual, $data);
             $manual->lock_version++;
             $manual->save();
@@ -288,7 +333,6 @@ class ManualController extends Controller
             'due_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'responsible_user_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
             'reason' => ['nullable', 'string', 'max:255'],
-            'published_on' => ['sometimes', 'date_format:Y-m-d'],
             'confirmed' => ['exclude_unless:action,retreat,advance', 'required', 'accepted'],
         ]);
         $manual = $workflow->change($id, $data);

@@ -11,6 +11,8 @@
         @endif
     </div>
 </div>
+@php($publication=$manual->publicationRecord())
+<section class="panel" aria-labelledby="publication-heading"><div class="panel-heading"><h2 id="publication-heading">Datos de publicación</h2></div><div class="panel-body"><dl class="row mb-0"><dt class="col-sm-3">Fecha de publicación</dt><dd class="col-sm-9">{{ $manual->published_on?->format('d/m/Y') ?? 'Sin registrar' }}</dd><dt class="col-sm-3">Número de orden general</dt><dd class="col-sm-9">{{ $publication['order_number'] ?? 'Sin registrar' }}</dd><dt class="col-sm-3">Fecha de la orden</dt><dd class="col-sm-9">{{ !empty($publication['order_date']) ? \Carbon\Carbon::parse($publication['order_date'])->format('d/m/Y') : 'Sin registrar' }}</dd></dl></div></section>
 <nav class="phase-tabs" aria-label="Secciones de la ficha"><a href="#general">Datos generales</a><a href="#seguimiento">Proceso y actividades</a><a href="#participantes">Participantes</a><a href="#permanencias">Permanencias</a><a href="#historial">Historial</a></nav>
 <section class="panel" id="general" aria-labelledby="general-heading">
     <div class="panel-heading"><h2 id="general-heading">Datos generales</h2></div>

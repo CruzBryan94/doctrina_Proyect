@@ -40,7 +40,9 @@
         ])->values()->all(),
     ];
 @endphp
-<section class="dashboard-analytics" aria-label="Gráficos de situación actual">
+<details class="dashboard-charts-accordion">
+    <summary><span class="dashboard-charts-title"><i class="fas fa-chart-pie" aria-hidden="true"></i><span>Ver gráficos estadísticos</span></span><span class="dashboard-charts-toggle"><span class="dashboard-charts-closed-label">4 gráficos disponibles</span><span class="dashboard-charts-open-label">Ocultar gráficos</span><i class="fas fa-chevron-down" aria-hidden="true"></i></span></summary>
+    <div class="dashboard-charts-content"><section class="dashboard-analytics" aria-label="Gráficos de situación actual">
     <div class="analytics-grid">
         <article class="panel chart-panel"><div class="panel-heading"><div><h2>Situación actual</h2><p>En proceso frente a publicados</p></div><span class="badge-soft">{{ $total }} en la selección</span></div><div class="chart-content"><div class="donut-chart" data-donut="situation" aria-label="Gráfico de situación actual"></div><ul class="chart-legend">@foreach($chartRows['situation'] as $item)<li><a href="{{ $item['url'] }}"><span class="legend-swatch" style="--chart-color:{{ $item['color'] }}"></span><span>{{ $item['label'] }}</span><strong>{{ $item['value'] }}</strong><small>{{ $total ? number_format(100*$item['value']/$total,1,',','.') : '0,0' }} %</small></a></li>@endforeach</ul></div><p class="chart-note">Denominador: {{ $total }} manuales activos; las publicaciones futuras se cuentan una sola vez.</p></article>
         <article class="panel chart-panel"><div class="panel-heading"><div><h2>Clasificación</h2><p>Incluye registros sin información</p></div><span class="badge-soft">{{ $total }} en la selección</span></div><div class="chart-content"><div class="donut-chart" data-donut="classification" aria-label="Gráfico de clasificación"></div><ul class="chart-legend">@foreach($chartRows['classification'] as $item)<li><a href="{{ $item['url'] }}"><span class="legend-swatch" style="--chart-color:{{ $item['color'] }}"></span><span>{{ $item['label'] }}</span><strong>{{ $item['value'] }}</strong><small>{{ $total ? number_format(100*$item['value']/$total,1,',','.') : '0,0' }} %</small></a></li>@endforeach</ul></div><p class="chart-note">La clasificación desconocida permanece visible y no se completa automáticamente.</p></article>
@@ -55,8 +57,9 @@
         @endforeach
     </div>
     <script type="application/json" id="dashboard-chart-data">@json($chartRows, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)</script>
-</section>
-<div class="panel"><div class="panel-heading"><h2>Consolidado de manuales</h2><span class="badge-soft">{{ $total }} activos en la selección · {{ now()->format('d/m/Y') }}</span></div>
+</section></div>
+</details>
+<div class="panel dashboard-consolidated-panel" id="consolidated-manuals" tabindex="-1"><div class="panel-heading dashboard-consolidated-heading"><h2>Consolidado de manuales</h2><span class="badge-soft">{{ $total }} activos en la selección · {{ now()->format('d/m/Y') }}</span></div>
 <div class="table-responsive"><table class="data-table"><thead><tr><th>Manual / mapa</th><th>Tipo</th><th>Fase</th><th>Actividad pendiente</th><th>Avance de fase</th><th>Tiempo total</th><th>Tiempo en fase</th></tr></thead><tbody>
 @forelse($manuals as $manual)@php($time=$manual->timing())
 <tr><td><div class="manual-title">@can('view',$manual)<a href="{{ route('manuals.show',$manual->id) }}">@include('partials.manual-name')</a>@else@include('partials.manual-name')@endcan</div><span class="manual-meta">{{ $manual->manualType->doctrinalMap->name }} · {{ App\Models\Manual::CLASSIFICATIONS[$manual->classification] ?? 'Sin información de clasificación' }}</span></td><td><span class="type-pill" title="{{ $manual->manualType->type_name }}">{{ $manual->manualType->code }}</span></td><td><span class="badge-soft">{{ $manual->is_published ? 'Publicado' : $manual->manualPhase->phase_name }}</span>@php($substate=$manual->currentSubstate())@if(!$manual->is_published && $substate)<span class="manual-substate substate-{{ $substate['code'] }}">{{ $substate['label'] }}</span>@endif</td><td>{{ $manual->is_published ? 'Publicado' : $manual->currentActivity() }}</td><td>
@@ -66,12 +69,12 @@
 @else
 <strong>{{ number_format($manual->progress(),2,',','.') }} %</strong><div class="progress-track"><span style="width:{{ $manual->progress() }}%"></span></div>
 @endif
-</td><td>{{ $time['total_days'] === null ? 'Sin inicio conocido' : $time['total_days'].' días' }} @if($time['research_overdue'])<span class="warning-label">Más de un año calendario desde Investigación</span>@endif</td><td class="{{ $time['phase_overdue'] ? 'overdue' : '' }}">@if($manual->is_published)
-{{ $publishedValidity->remainingMessage($manual, today()) }}
+</td><td>{{ $time['total_days'] === null ? 'Sin inicio conocido' : $time['total_days'].' días' }} @if($time['research_overdue'])<span class="warning-label">Más de un año calendario desde Investigación</span>@endif</td><td>@if($manual->is_published)
+@php($validityStatus=$publishedValidity->dashboardStatus($manual, today()))<span class="dashboard-time-status dashboard-time-status-{{ $validityStatus['class'] }}">{{ $validityStatus['message'] }}</span>
 @else
-{{ $time['phase_days']===null ? 'Sin inicio registrado' : $time['phase_days'].' días' }} @if($time['phase_overdue'])<span class="warning-label">Más de {{ $time['phase_duration_months'] }} meses en esta fase</span>@endif
+<span class="dashboard-time-status {{ $time['phase_overdue'] ? 'dashboard-time-status-alert' : 'dashboard-time-status-neutral' }}"><span>{{ $time['phase_days']===null ? 'Sin inicio registrado' : $time['phase_days'].' días' }}</span>@if($time['phase_overdue'])<strong>Más de {{ $time['phase_duration_months'] }} meses en esta fase</strong>@endif</span>
 @endif</td></tr>
 @empty<tr><td colspan="7" class="empty-state">No hay manuales para estos filtros.</td></tr>@endforelse
-</tbody></table></div><div class="panel-body">{{ $manuals->links('partials.dashboard-pagination') }}</div></div>
+</tbody></table></div><div class="panel-body">{{ $manuals->fragment('consolidated-manuals')->links('partials.dashboard-pagination') }}</div></div>
 @endsection
 @push('scripts')<script src="{{ asset('js/dashboard-charts.js') }}?v={{ filemtime(public_path('js/dashboard-charts.js')) }}" defer></script>@endpush

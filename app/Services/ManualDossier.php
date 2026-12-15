@@ -10,7 +10,7 @@ class ManualDossier
 {
     public const EVENT_LABELS = [
         'catalog_changed' => 'Cambio en el catálogo doctrinario',
-        'created' => 'Incorporación', 'edited' => 'Datos generales y participantes',
+        'created' => 'Incorporación', 'edited' => 'Datos generales y participantes', 'publication_recorded' => 'Datos de publicación',
         'activity' => 'Seguimiento de actividad', 'start' => 'Inicio de fase',
         'advance' => 'Continuación de fase', 'retreat' => 'Retroceso de fase',
         'variable_catalog_reopened' => 'Reapertura con catálogo vigente',
@@ -53,6 +53,11 @@ class ManualDossier
     public function eventChanges(array $before, array $after, Collection $phases): array
     {
         $changes = [];
+        foreach (['published_on' => 'Fecha de publicación', 'order_number' => 'Número de orden general', 'order_date' => 'Fecha de la orden general'] as $key => $label) {
+            $old = $before['publication'][$key] ?? null;
+            $new = $after['publication'][$key] ?? null;
+            if ($old !== $new) $changes[] = ['label' => $label, 'before' => $old ?: 'Sin información', 'after' => $new ?: 'Sin información'];
+        }
         foreach (self::EVENT_FIELDS as $key => $label) {
             $old = $before[$key] ?? null;
             $new = $after[$key] ?? null;

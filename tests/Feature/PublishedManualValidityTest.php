@@ -40,6 +40,8 @@ class PublishedManualValidityTest extends TestCase
         $this->assertSame('El manual perderá su vigencia en 1 año y 1 mes.', $service->remainingMessage($manual, Carbon::parse('2024-01-28')));
         $this->assertSame('El manual perderá su vigencia en menos de un mes.', $service->remainingMessage($manual, Carbon::parse('2025-02-27')));
         $this->assertSame('El manual perdió su vigencia el 28/02/2025.', $service->remainingMessage($manual, Carbon::parse('2025-02-28')));
+        $this->assertSame(['message' => 'Vigente: quedan 1 año y 1 mes', 'class' => 'valid'], $service->dashboardStatus($manual, Carbon::parse('2024-01-28')));
+        $this->assertSame(['message' => 'Vigencia vencida: 28/02/2025', 'class' => 'expired'], $service->dashboardStatus($manual, Carbon::parse('2025-02-28')));
         $manual->is_published = false;
         $this->assertSame('', $service->remainingMessage($manual, today()));
         $manual->is_published = true;
@@ -52,7 +54,8 @@ class PublishedManualValidityTest extends TestCase
         $this->travelTo(Carbon::parse('2024-01-28'));
         $this->published();
         $this->get(route('dashboard', ['phase'=>'published']))->assertOk()
-            ->assertSee('El manual perderá su vigencia en 1 año y 1 mes.');
+            ->assertSee('Vigente: quedan 1 año y 1 mes')
+            ->assertDontSee('El manual perderá su vigencia en 1 año y 1 mes.');
         $this->published(['manual_name'=>'Manual en proceso', 'is_published'=>false]);
         $this->get(route('dashboard', ['phase'=>'process']))->assertOk()->assertDontSee('El manual perderá su vigencia');
     }

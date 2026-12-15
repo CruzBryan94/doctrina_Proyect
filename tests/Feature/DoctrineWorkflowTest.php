@@ -290,7 +290,7 @@ class DoctrineWorkflowTest extends TestCase
         $this->assertFalse($manual->is_published);
     }
 
-    public function test_cgft_publishes_and_correction_unpublishes_with_audit(): void
+    public function test_cgft_completion_stays_pending_for_publication_recording(): void
     {
         $this->actor(['cgft']);
         $manual = $this->manual('cgft');
@@ -302,10 +302,10 @@ class DoctrineWorkflowTest extends TestCase
         $manual = $manual->fresh()->load(ManualWorkflow::RELATIONS);
         $this->assertFalse($manual->is_published);
         $this->assertEquals(100, $manual->progress());
-        $this->patchJson(route('manuals.activity', $manual->id), ['action' => 'advance', 'version' => $manual->lock_version, 'confirmed' => true])->assertOk();
+        $this->patchJson(route('manuals.activity', $manual->id), ['action' => 'advance', 'version' => $manual->lock_version, 'confirmed' => true])->assertUnprocessable();
         $manual = $manual->fresh()->load(ManualWorkflow::RELATIONS);
-        $this->assertTrue($manual->is_published);
-        $this->assertNotNull($manual->published_on);
+        $this->assertFalse($manual->is_published);
+        $this->assertNull($manual->published_on);
         $this->activity($manual, ['activity_id' => $rows->last()->catalog_subphases_id, 'is_completed' => false, 'completation_date' => null])->assertOk();
         $this->assertFalse($manual->fresh()->is_published);
         $this->assertNull($manual->fresh()->published_on);

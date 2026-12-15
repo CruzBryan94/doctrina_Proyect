@@ -13,7 +13,7 @@
 <div class="col-md-6">
     <label class="form-label" for="manual-code">Código del manual (opcional)</label>
     <input class="form-control" id="manual-code" name="code" value="{{ old('code', $manual->code) }}" minlength="3" maxlength="20" aria-describedby="manual-code-help">
-    <div class="form-text" id="manual-code-help">De 3 a 20 caracteres. Admite letras, números y símbolos, sin espacios.</div>
+    <div class="form-text" id="manual-code-help">De 3 a 20 caracteres. Admite letras, números, símbolos y espacios internos; los espacios al inicio o al final se eliminan.</div>
 </div>
 <div class="col-md-6"><label class="form-label" for="map">Mapa doctrinario</label><select class="form-select" name="doctrinal_map_id" id="map" required><option value="">Selecciona un mapa</option>@foreach($maps as $map)<option value="{{ $map->id }}" @selected(old('doctrinal_map_id',$manual->exists ? $manual->manualType->doctrinal_map_id : null)==$map->id)>{{ $map->name }}</option>@endforeach</select></div>
 <div class="col-md-6"><label class="form-label" for="manual_type">Tipo de manual</label><select id="manual_type" name="manual_types_id" class="form-select" required><option value="">Selecciona un tipo</option>@foreach($maps as $map)@foreach($map->manualTypes as $type)<option data-map="{{ $map->id }}" value="{{ $type->id }}" @selected(old('manual_types_id',$manual->manual_types_id)==$type->id)>{{ $type->code }} · {{ $type->type_name }}</option>@endforeach @endforeach</select></div>
@@ -43,10 +43,11 @@
 </div>
 <div class="col-12 form-text" id="catalog-hint">Puedes completar ambos campos en cualquier fase. El tipo y la categoría dependen del mapa.</div>
 <div class="col-md-6"><label class="form-label" for="classification">Clasificación</label><select class="form-select" id="classification" name="classification" @required(!$manual->exists)><option value="">{{ $manual->exists ? 'Sin información' : 'Selecciona una clasificación' }}</option>@foreach(App\Models\Manual::CLASSIFICATIONS as $value=>$label)<option value="{{ $value }}" @selected(old('classification',$manual->classification)===$value)>{{ $label }}</option>@endforeach</select></div>
-@if($entryPhase === 'published')<div class="col-md-6"><label class="form-label" for="published_on">Fecha de publicación declarada</label><input class="form-control" id="published_on" name="published_on" type="date" required value="{{ old('published_on', $manual->published_on?->format('Y-m-d') ?? today()->format('Y-m-d')) }}"><div class="form-text">Puede ser futura. El manual se incorpora como publicado inmediatamente.</div></div>@endif
+@if(!$manual->exists && $entryPhase === 'published')<div class="col-md-4"><label class="form-label" for="published_on">Fecha de publicación</label><input class="form-control" id="published_on" name="published_on" type="date" required value="{{ old('published_on') }}"></div><div class="col-md-4"><label class="form-label" for="publication_order_number">Número de orden general</label><input class="form-control" id="publication_order_number" name="publication_order_number" maxlength="60" required value="{{ old('publication_order_number') }}"></div><div class="col-md-4"><label class="form-label" for="publication_order_date">Fecha de la orden general</label><input class="form-control" id="publication_order_date" name="publication_order_date" type="date" required value="{{ old('publication_order_date') }}"></div>@else
 <div class="col-12"><label class="form-label" for="observations">Observaciones</label><textarea class="form-control" name="observations" id="observations" maxlength="255" rows="3">{{ old('observations',$manual->observations) }}</textarea></div>
+@endif
 @if($entryPhase !== 'published')<div class="col-md-6"><label for="process_started_on" class="form-label">Inicio del proceso (si se conoce)</label><input type="date" class="form-control" name="process_started_on" id="process_started_on" value="{{ old('process_started_on', $manual->exists ? $manual->process_started_on?->format('Y-m-d') : ($entryPhase === 'planning' ? today()->format('Y-m-d') : '')) }}"></div><div class="col-md-6"><label for="phase_started_on" class="form-label">Inicio de esta fase (si se conoce)</label><input type="date" class="form-control" name="phase_started_on" id="phase_started_on" value="{{ old('phase_started_on', $manual->exists ? $manual->currentStart()?->format('Y-m-d') : null) }}"></div>@endif
-</div></div></div>
+</div>@if($entryPhase === 'published')<div class="d-flex justify-content-start mt-3"><button class="btn btn-primary" type="submit"><i class="fas fa-save" aria-hidden="true"></i> {{ $manual->exists ? 'Guardar cambios' : 'Guardar manual' }}</button></div>@endif</div></div>
 @if($committeeTypes->isNotEmpty())
 <div class="panel"><div class="panel-heading"><h2>Comités de {{ $entryPhases[$entryPhase] ?? $manual->manualPhase?->phase_name }}</h2></div><div class="panel-body"><p class="form-text">Asigna los integrantes de ambos comités antes de finalizar esta fase. Las unidades son asociaciones independientes.</p>
 @foreach($committeeTypes as $committee)
@@ -63,13 +64,14 @@
 @endif
 </div>@endforeach</div></div>
 @elseif($entryPhase === 'planning')<div class="status-banner"><i class="fas fa-info-circle" aria-hidden="true"></i> En Planificación no se asignan comités. Los comités se gestionan únicamente durante Investigación y Experimentación, cada fase con sus propios integrantes.</div>@endif
-</div><div>
+</div>@if($entryPhase !== 'published')<div>
 <div class="panel"><div class="panel-heading"><h2>Avances por fase</h2></div><div class="panel-body"><p class="form-text">Investigación admite de 2 a 6 avances y Experimentación de 2 a 5. Las actividades fijas se mantienen.</p>
 @foreach(['research_advances'=>'Investigación','experimentation_advances'=>'Experimentación'] as $field=>$label)
 <div class="mb-4"><label class="form-label" for="{{ $field }}">{{ $label }}</label><input class="form-control advance-count" type="number" min="2" max="{{ $field === 'research_advances' ? 6 : max(5, $manual->experimentation_advances ?? 2) }}" required name="{{ $field }}" id="{{ $field }}" value="{{ old($field,$manual->$field ?? 2) }}"><div class="form-text">{{ $field === 'research_advances' ? ($manual->exists ? $manual->expectedActivities('research') - $manual->research_advances : 11) : 6 }} actividades fijas + avances configurados.</div></div>@endforeach
 @if($manual->exists)<p class="form-text">Aumentar avances puede reducir el porcentaje. No se pueden retirar avances con historial ni cambiar fases ya superadas.</p>@endif
-<hr><button class="btn btn-primary w-100" type="submit"><i class="fas fa-save" aria-hidden="true"></i> {{ $manual->exists ? 'Guardar cambios' : 'Crear manual' }}</button></div></div>
-</div></div></form>
+<hr><button class="btn btn-primary w-100" type="submit"><i class="fas fa-save" aria-hidden="true"></i> {{ $manual->exists ? 'Guardar cambios' : 'Guardar manual' }}</button></div></div>
+</div>@endif</div>
+</form>
 @stack('assignment-dialogs')
 @endsection
 @push('scripts')

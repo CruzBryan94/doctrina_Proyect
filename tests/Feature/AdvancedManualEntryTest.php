@@ -32,7 +32,8 @@ class AdvancedManualEntryTest extends TestCase
     {
         $type = ManualType::first();
         return ['manual_name' => 'Alta aislada de prueba', 'manual_types_id' => $type->id, 'doctrinal_map_id' => $type->doctrinal_map_id,
-            'classification' => 'generated', 'entry_phase' => $phase, 'research_advances' => 2, 'experimentation_advances' => 2];
+            'classification' => 'generated', 'entry_phase' => $phase, 'research_advances' => 2, 'experimentation_advances' => 2]
+            + ($phase === 'published' ? ['publication_order_number' => '00042-A', 'publication_order_date' => today()->toDateString()] : []);
     }
 
     public function test_advanced_entry_has_no_invented_previous_history_or_start_and_requires_current_phase_to_advance(): void
@@ -105,21 +106,24 @@ class AdvancedManualEntryTest extends TestCase
             $this->actor($role);
             $payload = $this->payload($phase) + ['published_on' => today()->toDateString()];
             $this->get(route('manuals.newManual', ['entry_phase' => $phase]))->assertOk()->assertSee('Código del manual');
-            foreach (['AB', str_repeat('A', 21), 'AB C'] as $invalid) {
+            foreach (['AB', str_repeat('A', 21), "AB\nC"] as $invalid) {
                 $this->postJson(route('manuals.store'), $payload + ['code' => $invalid])->assertJsonValidationErrors('code');
             }
-            $this->post(route('manuals.store'), $payload + ['code' => 'CME-33E'])->assertRedirect()->assertSessionHasNoErrors();
+            $createPayload = array_replace($payload, ['manual_name' => '  Alta aislada de prueba  ', 'code' => '  CME 33E  ']);
+            $this->post(route('manuals.store'), $createPayload)->assertRedirect()->assertSessionHasNoErrors();
             $manual = Manual::latest('id')->firstOrFail();
-            $this->assertSame('CME-33E', $manual->code);
-            $this->get(route('manuals.show', $manual->id))->assertOk()->assertSee('ALTA AISLADA DE PRUEBA · CME-33E');
-            $this->get(route('manuals.editOneManual', $manual->id))->assertOk()->assertSee('value="CME-33E"', false);
+            $this->assertSame('CME 33E', $manual->code);
+            $this->assertSame('ALTA AISLADA DE PRUEBA', $manual->manual_name);
+            $this->get(route('manuals.show', $manual->id))->assertOk()->assertSee('ALTA AISLADA DE PRUEBA · CME 33E');
+            $this->get(route('manuals.editOneManual', $manual->id))->assertOk()->assertSee('value="CME 33E"', false);
 
             unset($payload['entry_phase']);
+            unset($payload['published_on'], $payload['publication_order_number'], $payload['publication_order_date']);
             $url = route('manuals.updateOneManual', $manual->id);
             $this->put($url, $payload + ['version' => 0])->assertRedirect()->assertSessionHasNoErrors();
-            $this->assertSame('CME-33E', $manual->fresh()->code);
-            $this->put($url, $payload + ['version' => 1, 'code' => 'Nuevo/42'])->assertRedirect()->assertSessionHasNoErrors();
-            $this->assertSame('Nuevo/42', $manual->fresh()->code);
+            $this->assertSame('CME 33E', $manual->fresh()->code);
+            $this->put($url, $payload + ['version' => 1, 'code' => '  Nuevo 42  '])->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertSame('Nuevo 42', $manual->fresh()->code);
             $this->put($url, $payload + ['version' => 2, 'code' => ''])->assertRedirect()->assertSessionHasNoErrors();
             $this->assertNull($manual->fresh()->code);
         }
@@ -160,10 +164,51 @@ class AdvancedManualEntryTest extends TestCase
         $this->assertDatabaseCount('manuals', 2);
         $this->assertSame('generated', $previous->fresh()->classification);
         $this->assertTrue($previous->fresh()->is_published);
-        $this->get(route('manuals.editOneManual', $previous->id))->assertOk()->assertSee('Fecha de publicación declarada');
-        unset($payload['entry_phase']);
+        $this->get(route('manuals.editOneManual', $previous->id))->assertOk()->assertDontSee('name="published_on"', false);
+        unset($payload['entry_phase'], $payload['published_on'], $payload['publication_order_number'], $payload['publication_order_date']);
         $this->put(route('manuals.updateOneManual', $previous->id), $payload + ['version' => 0])->assertRedirect()->assertSessionHasNoErrors();
         $this->putJson(route('manuals.updateOneManual', $previous->id), $payload + ['version' => 0])->assertConflict();
+    }
+
+    public function test_cgft_publication_recording_legacy_completion_correction_and_dossier_order(): void
+    {
+        $type = ManualType::first();
+        $cgft = ManualPhase::where('slug', 'cgft')->firstOrFail();
+        $manual = Manual::create(['manual_name' => 'CGFT listo', 'manual_types_id' => $type->id,
+            'manual_phases_id' => $cgft->id, 'classification' => 'generated', 'is_active' => true,
+            'is_published' => false, 'research_advances' => 2, 'experimentation_advances' => 2]);
+        app(ManualWorkflow::class)->configure($manual, true);
+        $manual->manualPhaseSuphases()->where('manual_phases_id', $cgft->id)->update(['is_completed' => true, 'completation_date' => '2026-03-10']);
+
+        $this->actor('supervisor');
+        $this->patchJson(route('manuals.publication.update', $manual->id), ['version' => 0, 'published_on' => '2026-03-15',
+            'publication_order_number' => '0000123-A', 'publication_order_date' => '2026-03-14'])->assertForbidden();
+        $this->actor('publicados');
+        $this->get(route('manuals.index', ['phase' => 'cgft', 'published' => 1]))->assertOk()
+            ->assertSee('Pendiente de publicación')->assertSee('Completar publicación');
+        $payload = ['version' => 0, 'published_on' => '2026-03-15', 'publication_order_number' => '0000123-A', 'publication_order_date' => '2026-03-14'];
+        $this->patchJson(route('manuals.publication.update', $manual->id), array_replace($payload, ['publication_order_number' => str_repeat('9', 61)]))->assertJsonValidationErrors('publication_order_number');
+        $this->patch(route('manuals.publication.update', $manual->id), $payload)->assertRedirect();
+        $this->assertTrue($manual->fresh()->is_published);
+        $this->assertSame('2026-03-15', $manual->fresh()->published_on->toDateString());
+        $this->assertSame('0000123-A', $manual->fresh()->publicationRecord()['order_number']);
+        $this->assertSame('2026-03-14', $manual->fresh()->publicationRecord()['order_date']);
+        $this->get(route('manuals.index', ['phase' => 'cgft', 'published' => 1]))->assertSee('0000123-A')->assertSee('14/03/2026');
+        $this->get(route('manuals.show', $manual->id))->assertSee('0000123-A')->assertSee('14/03/2026');
+        $this->patchJson(route('manuals.publication.update', $manual->id), $payload)->assertConflict();
+        $longOrderNumber = str_repeat('A', 60);
+        $this->patch(route('manuals.publication.update', $manual->id), array_replace($payload, ['version' => 1, 'publication_order_number' => $longOrderNumber]))->assertRedirect();
+        $this->assertSame($longOrderNumber, $manual->fresh()->publicationRecord()['order_number']);
+        $this->assertSame(2, $manual->events()->where('action', 'publication_recorded')->count());
+        $this->get(route('manuals.show', $manual->id))->assertOk()->assertSeeInOrder(['Datos de publicación', 'Datos generales']);
+
+        $legacy = Manual::create(['manual_name' => 'Publicado antiguo', 'manual_types_id' => $type->id,
+            'manual_phases_id' => $cgft->id, 'classification' => 'update', 'is_active' => true,
+            'is_published' => true, 'published_on' => '2020-01-01', 'research_advances' => 2, 'experimentation_advances' => 2]);
+        $this->get(route('manuals.index', ['phase' => 'cgft', 'published' => 1]))->assertOk()->assertSee('Publicado antiguo')->assertSee('Completar orden');
+        $this->patch(route('manuals.publication.update', $legacy->id), ['version' => 0, 'published_on' => '2020-01-01',
+            'publication_order_number' => '0007', 'publication_order_date' => '2019-12-30'])->assertRedirect();
+        $this->assertSame('0007', $legacy->fresh()->publicationRecord()['order_number']);
     }
 
     public function test_roles_consult_all_phases_but_writes_and_published_metadata_are_separate(): void

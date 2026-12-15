@@ -272,12 +272,15 @@ class ManualWorkflow
             return;
         }
         if ($phase->slug === 'cgft') {
-            $manual->is_published = true;
+            if ($explicit) {
+                throw ValidationException::withMessages(['publication' => 'Completa los datos de publicación desde la matriz Publicados.']);
+            }
+            $manual->is_published = false;
             $legalized = $rows->first(fn ($row) => $row->catalogSubphase->activity_key === 'cgft.2');
             if (! $legalized?->completation_date) {
                 throw ValidationException::withMessages(['published_on' => 'Registra la fecha de Legalizado antes de publicar.']);
             }
-            $manual->published_on = $legalized->completation_date->toDateString();
+            $manual->published_on = null;
         } else {
             $next = ManualPhase::where('position', '>', $phase->position)->orderBy('position')->firstOrFail();
             $manual->manual_phases_id = $next->id;

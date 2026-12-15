@@ -116,7 +116,7 @@ class DashboardQueryTest extends TestCase
         }
         $response = $this->get(route('dashboard', ['q' => 'Manual']));
         $response->assertOk()->assertViewHas('total', 23)->assertViewHas('manuals', fn ($rows) => $rows->count() === 20 && $rows->total() === 23)
-            ->assertSee('page=2', false);
+            ->assertSee('page=2', false)->assertSee('#consolidated-manuals', false);
         $export = app(DashboardController::class)->data(Request::create('/reports/manuals', 'GET', ['q' => 'Manual']), true);
         $this->assertCount(23, $export['manuals']);
         $this->assertSame(23, $export['total']);
@@ -146,6 +146,8 @@ class DashboardQueryTest extends TestCase
         $request = Request::create('/reports/manuals', 'GET', ['phase' => 'published']);
         $view = view('report.dashboardPDF', app(DashboardController::class)->data($request, true))->render();
         $this->assertStringContainsString('PUBLICACIÓN VISIBLE', $view);
+        $this->assertStringContainsString('Actividad pendiente', $view);
+        $this->assertStringContainsString('Vigente: quedan', $view);
         $this->assertStringNotContainsString('Nota reservada fuera del reporte', $view);
         $this->get(route('reports.manuals', ['phase' => 'published']))->assertOk()->assertHeader('content-type', 'application/pdf');
     }

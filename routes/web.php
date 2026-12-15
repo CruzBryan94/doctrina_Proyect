@@ -56,6 +56,7 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureActiveAccount::class, \App
     Route::get('/manuals/{id}/assignment-options', [ManualController::class, 'assignmentOptions'])->name('manuals.assignmentOptions');
     Route::get('/manuals/{id}/responsible-options', [ManualController::class, 'responsibleOptions'])->name('manuals.responsibleOptions');
     Route::put('/manuals/{id}', [ManualController::class, 'update'])->name('manuals.updateOneManual');
+    Route::patch('/manuals/{id}/publication', [ManualController::class, 'updatePublication'])->name('manuals.publication.update');
     Route::patch('/manuals/{id}/activity', [ManualController::class, 'activity'])->name('manuals.activity');
     Route::get('/manuals/{id}/history', [ManualController::class, 'history'])->name('manuals.history');
     Route::get('/manuals/{manualId}/phases/{phaseId}/note', [ManualPhaseNoteController::class, 'show'])->whereNumber(['manualId', 'phaseId'])->name('manuals.phase-notes.show');
