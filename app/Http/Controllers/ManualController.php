@@ -151,6 +151,10 @@ class ManualController extends Controller
                 'id' => $item->id,
                 'label' => $isMember ? ($item->grade?->grade_name ?? 'Sin grado').' · '.$item->full_name : $item->unit_acronym.' · '.$item->unit_name,
                 'detail' => $isMember ? 'Cédula: '.$item->identification.($item->cellphone ? ' · Celular: '.$item->cellphone : '') : '',
+                ...($isMember ? [
+                    'full_name' => $item->full_name, 'grades_id' => $item->grades_id,
+                    'identification' => $item->identification, 'cellphone' => $item->cellphone,
+                ] : []),
             ])->values(),
             'more' => $results->hasMorePages(),
         ]);

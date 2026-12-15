@@ -51,6 +51,8 @@ body.artemis-ui *{box-sizing:border-box}body.artemis-ui{margin:0;background:var(
 .assignment-selected:empty{display:none}
 .assignment-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid #9FB3C4;border-radius:6px;padding:3px 7px;background:#EAF1F6;color:#152438;font-size:12px;max-width:100%;overflow-wrap:anywhere}
 .assignment-chip button{border:0;background:transparent;color:#152438;font-size:20px;line-height:1;padding:2px;flex-shrink:0}
+.assignment-chip .assignment-edit{border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--nav);font-size:11px;font-weight:700;line-height:1.2;padding:4px 7px}
+.assignment-chip .assignment-edit:hover{background:var(--nav);color:#fff}
 .assignment-results.check-list{border:0;border-radius:0;max-height:220px;min-height:70px;padding:6px 10px;background:#fff}
 .assignment-results label{padding:7px 5px;margin:0;cursor:pointer;color:#152438;line-height:1.4}
 .assignment-results label:hover{background:#EAF1F6;border-radius:5px}
@@ -59,6 +61,37 @@ body.artemis-ui *{box-sizing:border-box}body.artemis-ui{margin:0;background:var(
 .assignment-empty{padding:12px 5px;margin:0;color:#29445C;font-size:12px}
 .assignment-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding:7px 12px;background:#F3F6F9;font-size:11px;color:#29445C}
 .assignment-footer .btn{font-size:11px;padding:4px 8px}
+.committee-group{overflow:hidden;border:1px solid var(--line);border-radius:11px;background:var(--surface);box-shadow:0 3px 12px #1524380a}
+.committee-group-title{display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:11px 15px;background:linear-gradient(105deg,#EAF1F8 0%,#D6E7F8 100%);border-bottom:1px solid #C8D9E9;color:var(--nav);font-size:14px;font-weight:800}
+.committee-group-title i{display:grid;place-items:center;width:27px;height:27px;border-radius:7px;background:#D7E7F7;color:var(--artemis-steel);font-size:13px}
+.committee-group>.assignment-picker{margin:0 14px}
+.committee-group>.assignment-help{display:flex;align-items:flex-start;gap:6px;margin:8px 15px 13px;color:var(--muted);font-size:11px;line-height:1.4}
+.committee-group>.assignment-help i{margin-top:2px;color:var(--artemis-cyan)}
+.military-units-title{display:flex;align-items:center;gap:8px;margin:14px 0 8px;padding:9px 15px;border-top:1px solid var(--line);background:linear-gradient(105deg,#F3F7FB 0%,#E8F1FA 100%);color:var(--nav);font-size:12px;font-weight:800}
+.military-units-title i{color:var(--artemis-cyan)}
+.assignment-search{min-height:42px;padding:8px 11px;background:var(--paper);color:var(--accent)}
+.assignment-search>i{width:16px;text-align:center}
+.assignment-query{font-size:12px}
+.assignment-selected:not(:empty){padding:8px 10px;background:#FAFCFE}
+.assignment-chip{gap:6px;padding:4px 7px;border-color:#B9CDE0;background:#EAF3FC;color:var(--nav);font-size:11px}
+.assignment-chip .assignment-edit{border-color:#AABFD3;background:#fff;color:var(--artemis-steel)}
+.assignment-chip .assignment-edit:hover{border-color:var(--artemis-steel);background:var(--artemis-steel);color:#fff}
+.assignment-chip>button:not(.assignment-edit){font-size:16px;color:var(--muted)}
+.assignment-chip>button:not(.assignment-edit):hover{color:var(--accent)}
+.assignment-results.check-list{max-height:215px;min-height:62px;padding:3px 10px}
+.assignment-results label{display:flex;align-items:flex-start;gap:9px;padding:7px 6px;border-bottom:1px solid #E8EEF4;font-size:11px;line-height:1.25}
+.assignment-results label:last-of-type{border-bottom:0}
+.assignment-results label:hover{background:#EDF5FC;border-radius:5px}
+.assignment-results input{accent-color:var(--artemis-cyan);width:15px;height:15px;margin:1px 0 0}
+.assignment-results label>span{min-width:0}
+.assignment-results strong{display:block;color:var(--nav);font-weight:700}
+.assignment-results small{color:var(--muted);font-size:10px;margin-top:2px}
+.assignment-empty{font-size:11px}
+.assignment-footer{min-height:36px;padding:6px 10px;background:#F5F8FB;color:var(--muted);font-size:10px}
+.assignment-footer .btn{font-size:10px;padding:4px 8px}
+.committee-group .assignment-add{display:inline-flex;align-items:center;gap:6px;margin:0 14px 10px!important;padding:6px 10px;border-color:var(--artemis-steel);background:linear-gradient(110deg,var(--artemis-steel),var(--nav));color:#fff;font-size:11px}
+.committee-group .assignment-add::before{font-family:"Font Awesome 5 Free";font-weight:900;content:"\f234"}
+.committee-group .assignment-add:hover{border-color:var(--nav);background:var(--artemis-cyan);color:var(--nav)}
 .matrix { color: #152438; }
 .matrix th, .matrix td { padding: 6px 8px; }
 .matrix thead th { height: 96px; padding: 8px; color: #152438; font-size: 11px; line-height: 1.35; }

@@ -60,7 +60,25 @@ class MembersController extends Controller
         return response()->json([
             'id' => $member->id,
             'label' => $member->grade->grade_name.' · '.$member->full_name,
+            'full_name' => $member->full_name, 'grades_id' => $member->grades_id,
+            'identification' => $member->identification, 'cellphone' => $member->cellphone,
+            'detail' => 'Cédula: '.$member->identification.($member->cellphone ? ' · Celular: '.$member->cellphone : ''),
         ], 201);
+    }
+
+    public function updateAssignment(Request $request, int $member)
+    {
+        $committeeMember = CommitteeMember::findOrFail($member);
+        $committeeMember->update($this->validatedMember($request, $committeeMember));
+        $committeeMember->load('grade');
+
+        return response()->json([
+            'id' => $committeeMember->id,
+            'label' => $committeeMember->grade->grade_name.' · '.$committeeMember->full_name,
+            'full_name' => $committeeMember->full_name, 'grades_id' => $committeeMember->grades_id,
+            'identification' => $committeeMember->identification, 'cellphone' => $committeeMember->cellphone,
+            'detail' => 'Cédula: '.$committeeMember->identification.($committeeMember->cellphone ? ' · Celular: '.$committeeMember->cellphone : ''),
+        ]);
     }
 
     private function validatedMember(Request $request, ?CommitteeMember $member = null, bool $splitName = false): array
@@ -71,6 +89,14 @@ class MembersController extends Controller
                 'given_names' => ['required', 'string', 'max:250'],
             ], [], ['surnames' => 'apellidos', 'given_names' => 'nombres']);
             $request->merge(['full_name' => $name['surnames'].' '.$name['given_names']]);
+        }
+
+        foreach (['full_name', 'identification', 'cellphone'] as $field) {
+            $value = $request->input($field);
+            if (is_string($value)) {
+                $value = trim($value);
+                $request->merge([$field => $value === '' ? null : $value]);
+            }
         }
 
         $name = $request->input('full_name');

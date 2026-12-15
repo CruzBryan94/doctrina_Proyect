@@ -73,6 +73,7 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureActiveAccount::class, \App
     });
     Route::middleware('can:catalogs.add-assignment')->group(function () {
         Route::post('/manuals/assignment-members', [MembersController::class, 'storeAssignment'])->name('manuals.assignment-members.store');
+        Route::patch('/manuals/assignment-members/{member}', [MembersController::class, 'updateAssignment'])->whereNumber('member')->name('manuals.assignment-members.update');
         Route::post('/manuals/assignment-units', [MilitaryUnitController::class, 'storeAssignment'])->name('manuals.assignment-units.store');
     });
 

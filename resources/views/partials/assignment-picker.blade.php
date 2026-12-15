@@ -1,5 +1,5 @@
 @php($pickerId=$kind.'-'.$committee->id)
-<div class="assignment-picker" data-kind="{{ $kind }}" data-field="{{ $kind }}[{{ $committee->id }}][]" data-url="{{ $manual->exists ? route('manuals.assignmentOptions',$manual->id) : route('manuals.newAssignmentOptions',['entry_phase'=>$entryPhase]) }}">
+<div class="assignment-picker" data-kind="{{ $kind }}" data-field="{{ $kind }}[{{ $committee->id }}][]" data-url="{{ $manual->exists ? route('manuals.assignmentOptions',$manual->id) : route('manuals.newAssignmentOptions',['entry_phase'=>$entryPhase]) }}" @can('catalogs.add-assignment') data-edit-url="{{ route('manuals.assignment-members.update',['member'=>'__MEMBER__']) }}" data-can-edit="{{ $kind === 'members' ? '1' : '0' }}" @endcan>
     <label class="visually-hidden" for="search-{{ $pickerId }}">{{ $kind === 'members' ? 'Buscar integrantes' : 'Buscar unidades' }} de {{ $committee->name }}</label>
     <div class="assignment-search">
         <i class="fas fa-search" aria-hidden="true"></i>
@@ -9,7 +9,7 @@
     <div class="assignment-selected" aria-label="Selecciones de {{ $committee->name }}">
     @foreach($options as $option)
         @php($optionLabel=$kind === 'members' ? ($option->grade?->grade_name ?? 'Sin grado').' · '.$option->full_name : $option->unit_acronym.' · '.$option->unit_name)
-        <span class="assignment-chip" data-id="{{ $option->id }}" data-label="{{ $optionLabel }}">
+        <span class="assignment-chip" data-id="{{ $option->id }}" data-label="{{ $optionLabel }}" @if($kind === 'members') data-full-name="{{ $option->full_name }}" data-grades-id="{{ $option->grades_id }}" data-identification="{{ $option->identification }}" data-cellphone="{{ $option->cellphone }}" @endif>
             <input type="hidden" name="{{ $kind }}[{{ $committee->id }}][]" value="{{ $option->id }}">
             <span>{{ $optionLabel }}</span><button type="button" aria-label="Retirar {{ $optionLabel }}">×</button>
         </span>
@@ -23,6 +23,9 @@
         </button>
         @push('assignment-dialogs')
             @include('partials.assignment-create')
+            @if($kind === 'members')
+                @include('partials.assignment-member-edit')
+            @endif
         @endpush
     @endcan
     <noscript><p class="form-text">Activa JavaScript para buscar y modificar las asignaciones. Las selecciones actuales se conservarán.</p></noscript>
