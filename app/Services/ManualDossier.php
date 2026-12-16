@@ -11,7 +11,7 @@ class ManualDossier
     public const EVENT_LABELS = [
         'catalog_changed' => 'Cambio en el catálogo doctrinario',
         'created' => 'Incorporación', 'edited' => 'Datos generales y participantes', 'publication_recorded' => 'Datos de publicación',
-        'activity' => 'Seguimiento de actividad', 'start' => 'Inicio de fase',
+        'activity' => 'Seguimiento de actividad', 'plan' => 'Fecha prevista de actividad', 'start' => 'Inicio de fase',
         'advance' => 'Continuación de fase', 'retreat' => 'Retroceso de fase',
         'variable_catalog_reopened' => 'Reapertura con catálogo vigente',
         'deleted' => 'Enviado a papelera', 'restored' => 'Recuperado de papelera',
@@ -37,11 +37,13 @@ class ManualDossier
             $isCurrent = ! $manual->is_published && $phase->id === $manual->manual_phases_id;
             $isFuture = ! $manual->is_published && $phase->position > $manual->manualPhase->position && ! $evidence;
             $known = $evidence || $isCurrent;
-            $completed = $activities->filter(fn ($row) => $row->isWorkflowComplete())->count();
+            $operational = $manual->operationalRows($activities, $phase->slug);
+            $historical = $activities->diff($operational);
+            $completed = $operational->filter(fn ($row) => $manual->operationalComplete($row, $phase->slug))->count();
             $expected = $manual->expectedActivities($phase->slug);
 
             return [
-                'phase' => $phase, 'state' => $state, 'activities' => $activities,
+                'phase' => $phase, 'state' => $state, 'activities' => $operational, 'historical' => $historical,
                 'known' => $known, 'future' => $isFuture, 'current' => $isCurrent,
                 'label' => $isCurrent ? 'Fase actual' : ($evidence ? 'Seguimiento registrado' : ($isFuture ? 'Fase futura' : 'Antecedentes no acreditados')),
                 'progress' => $known && $activities->isNotEmpty() ? round(100 * $completed / $expected, 2) : null,
@@ -75,7 +77,7 @@ class ManualDossier
                     return $phases->firstWhere('slug', $value)?->phase_name ?? $value;
                 }
                 if ($key === 'classification') {
-                    return Manual::CLASSIFICATIONS[$value] ?? 'Sin clasificar';
+                    return Manual::classifications()[$value] ?? 'Sin clasificar';
                 }
 
                 return (string) $value;

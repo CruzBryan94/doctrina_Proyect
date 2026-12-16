@@ -986,3 +986,17 @@ body.artemis-ui .publication-editor>summary{display:inline-flex;align-items:cent
 body.artemis-ui .publication-editor>summary::-webkit-details-marker{display:none}
 body.artemis-ui .publication-editor-form{position:absolute;z-index:20;top:calc(100% + .45rem);right:0;display:grid;gap:.55rem;width:290px;padding:.85rem;background:var(--artemis-white);border:1px solid var(--artemis-border);border-radius:.5rem;box-shadow:0 8px 24px color-mix(in srgb,var(--artemis-navy) 18%,transparent)}
 body.artemis-ui .publication-editor-form label{display:grid;gap:.25rem;margin:0;color:var(--artemis-steel);font-size:.75rem;font-weight:700}
+.matrix-page .research-plan{margin:6px auto 10px;display:grid;justify-items:center;gap:4px}
+.matrix-page .research-plan .date-entry{margin:4px auto;max-width:180px}
+body.artemis-ui .matrix-page .research-plan .clear-plan{border:1px solid #b52c39;background:#fff1f1;color:#a31621;padding:1px 5px;margin:2px 0;border-radius:4px;font-size:11px;line-height:1.3}
+body.artemis-ui .matrix-page .research-plan .clear-plan:hover:not(:disabled){background:#b52c39;color:#fff;border-color:#92232e}
+body.artemis-ui .matrix-page .research-plan .clear-plan:disabled{opacity:.55}
+body.artemis-ui .matrix-page .matrix-actions .advance:disabled,
+body.artemis-ui .matrix-page .matrix-actions .advance:disabled:hover,
+body.artemis-ui .matrix-page .matrix-actions .advance:disabled:active{
+    background:#e5e9ed;border-color:#b6c0c9;color:#637383;
+    opacity:1;cursor:not-allowed;box-shadow:none;
+}
+.matrix-page .schedule-state.soon{color:#805500!important;background:#fff0c2;border-radius:4px;padding:3px 6px}
+.matrix-page .schedule-state.late{color:#a31621!important;background:#ffe0e0;border-radius:4px;padding:3px 6px}
+body.artemis-ui .matrix-page .matrix .sticky-name.schedule-alert{background:#ffd9ce}

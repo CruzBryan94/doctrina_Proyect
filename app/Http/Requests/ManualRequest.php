@@ -66,11 +66,14 @@ class ManualRequest extends FormRequest
     {
         $manual = $this->route('id') ? Manual::with('manualPhase')->find($this->route('id')) : null;
         $legacyCount = $manual && $manual->experimentation_advances > 5 && ($manual->is_published || $manual->manualPhase->position > ManualPhase::where('slug', 'experimentation')->value('position'));
+        $advanceRequirement = $manual?->is_published
+            ? 'exclude'
+            : ($this->input('entry_phase') === 'published' ? 'sometimes' : 'required');
 
         return [
             'manual_name' => ['required', 'string', 'max:250'],
             'code' => ['sometimes', 'nullable', 'string', 'min:3', 'max:20', 'regex:/\A[\p{L}\p{M}\p{N}\p{P}\p{S} ]+\z/u'],
-            'classification' => [$this->route('id') ? 'sometimes' : 'required', Rule::in(array_keys(\App\Models\Manual::CLASSIFICATIONS))],
+            'classification' => [$this->route('id') ? 'sometimes' : 'required', Rule::in(array_keys(\App\Models\Manual::classifications()))],
             'entry_phase' => [$this->route('id') ? 'prohibited' : 'sometimes', Rule::in(['planning', 'research', 'experimentation', 'edition', 'cgft', 'published'])],
             'phase_started_on' => ['sometimes', 'nullable', 'date_format:Y-m-d', Rule::when($this->filled('process_started_on'), 'after_or_equal:process_started_on')],
             'published_on' => [$this->route('id') ? 'prohibited' : ($this->input('entry_phase') === 'published' ? 'required' : 'sometimes'), 'date_format:Y-m-d'],
@@ -81,8 +84,8 @@ class ManualRequest extends FormRequest
             'doctrine_category_id' => ['nullable', 'required_with:doctrine_subcategory_id', 'integer'],
             'doctrine_subcategory_id' => ['nullable', 'required_with:doctrine_category_id', 'integer'],
             'manual_types_id' => ['required', 'integer', Rule::exists('manual_types', 'id')->where('doctrinal_map_id', $this->input('doctrinal_map_id'))],
-            'research_advances' => [$this->input('entry_phase') === 'published' ? 'sometimes' : 'required', 'integer', 'between:2,6'],
-            'experimentation_advances' => [$this->input('entry_phase') === 'published' ? 'sometimes' : 'required', 'integer', $legacyCount ? Rule::in([$manual->experimentation_advances]) : 'between:2,5'],
+            'research_advances' => [$advanceRequirement, 'integer', 'between:2,6'],
+            'experimentation_advances' => [$advanceRequirement, 'integer', $legacyCount ? Rule::in([$manual->experimentation_advances]) : 'between:2,5'],
             'process_started_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'version' => [$this->route('id') ? 'required' : 'sometimes', 'integer', 'min:0'],
             'members' => ['sometimes', 'array:1,2,3,4'],

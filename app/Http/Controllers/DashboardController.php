@@ -16,7 +16,7 @@ class DashboardController extends Controller
             'q' => ['nullable', 'string', 'max:250'], 'map' => ['nullable', 'integer'],
             'type' => ['nullable', 'integer'],
             'phase' => ['nullable', 'in:planning,research,experimentation,edition,cgft,published,process'],
-            'classification' => ['nullable', 'in:generated,update,unknown'],
+            'classification' => ['nullable', \Illuminate\Validation\Rule::in(array_merge(array_keys(\App\Models\Manual::classifications()), ['unknown']))],
         ]);
         $source = app(DashboardQuery::class);
         $query = $source->query($request);

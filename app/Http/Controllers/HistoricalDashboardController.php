@@ -17,7 +17,7 @@ class HistoricalDashboardController extends Controller
             'from' => ['nullable', 'required_with:to', 'date_format:Y-m-d'],
             'to' => ['nullable', 'required_with:from', 'date_format:Y-m-d', 'after_or_equal:from'],
             'q' => ['nullable', 'string', 'max:250'], 'map' => ['nullable', 'integer'], 'type' => ['nullable', 'integer'],
-            'classification' => ['nullable', 'in:generated,update,unknown'],
+            'classification' => ['nullable', \Illuminate\Validation\Rule::in(array_merge(array_keys(\App\Models\Manual::classifications()), ['unknown']))],
             'metric' => ['nullable', 'in:publications,cgft,phase'],
             'phase' => ['nullable', 'required_if:metric,phase', 'in:planning,research,experimentation,edition,cgft'],
         ]);

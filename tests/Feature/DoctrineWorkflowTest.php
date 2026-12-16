@@ -72,6 +72,9 @@ class DoctrineWorkflowTest extends TestCase
     private function activity(Manual $manual, array $data = [])
     {
         $row = isset($data['activity_id']) ? $manual->manualPhaseSuphases->firstWhere('catalog_subphases_id', $data['activity_id']) : $manual->manualPhaseSuphases->firstWhere('manual_phases_id', $manual->manual_phases_id);
+        if ($row && $manual->manualPhase->slug === 'research' && ($data['is_completed'] ?? true)) {
+            $row->update(['due_on' => $data['completation_date'] ?? today()->toDateString()]);
+        }
         if ($row && $manual->manualPhase->slug === 'edition' && ($data['is_completed'] ?? true)) {
             $data += match ($row->catalogSubphase->activity_key) {
                 \App\Services\EditionActivity::START => ['follow_up' => 'Inicio de corrección de prueba'],
@@ -108,7 +111,7 @@ class DoctrineWorkflowTest extends TestCase
         $manual = Manual::first()->load(ManualWorkflow::RELATIONS);
         $this->assertSame(6, $manual->research_advances);
         $this->assertSame(5, $manual->experimentation_advances);
-        $this->assertCount(35, $manual->manualPhaseSuphases);
+        $this->assertCount(29, $manual->manualPhaseSuphases);
         foreach ([1, 6, 8] as $invalid) {
             $payload['experimentation_advances'] = $invalid;
             $this->postJson(route('manuals.store'), $payload)->assertUnprocessable()->assertJsonValidationErrors('experimentation_advances');
@@ -121,6 +124,15 @@ class DoctrineWorkflowTest extends TestCase
         $active = $this->manual('research', 6);
         $later = $this->manual('edition', 6);
         $researchId = $active->manual_phases_id;
+        // Reconstruct the original catalog rows for this historical migration fixture.
+        foreach ([$active, $later] as $manual) {
+            foreach ($active->manualPhase->catalogSubphases as $activity) {
+                $manual->manualPhaseSuphases()->firstOrCreate(
+                    ['catalog_subphases_id' => $activity->id],
+                    ['manual_phases_id' => $researchId, 'is_completed' => false]
+                );
+            }
+        }
         $newKeys = ['research.three-months', 'research.validation-meeting.1', 'research.validation-meeting.2', 'research.validation-meeting.3'];
         $newIds = CatalogSubphase::whereIn('activity_key', $newKeys)->pluck('id');
         \App\Models\ManualPhaseSuphase::whereIn('catalog_subphases_id', $newIds)->delete();
@@ -136,6 +148,8 @@ class DoctrineWorkflowTest extends TestCase
                 $manual->manualPhaseSuphases()->create(['manual_phases_id' => $researchId, 'catalog_subphases_id' => $activity->id, 'is_completed' => true, 'completation_date' => today()->subDays(45)]);
             }
         }
+        $later->manualPhaseSuphases()->where('manual_phases_id', $researchId)
+            ->update(['is_completed' => true, 'completation_date' => today()->subDays(45)]);
         $keptId = CatalogSubphase::where('activity_key', 'research.4')->first()->id;
         $active->manualPhaseSuphases()->where('catalog_subphases_id', $keptId)->update(['is_completed' => true, 'completation_date' => today()->subDays(10)]);
         $kept = $active->manualPhaseSuphases()->where('catalog_subphases_id', $keptId)->first();
@@ -193,7 +207,7 @@ class DoctrineWorkflowTest extends TestCase
         $this->assertSame('planning', $manual->manualPhase->slug);
         $this->assertEquals(0, $manual->progress());
         $this->assertCount(0, $manual->manualCommitteeMembers);
-        $this->assertCount(31, $manual->manualPhaseSuphases);
+        $this->assertCount(25, $manual->manualPhaseSuphases);
     }
 
     public function test_wrong_map_and_invalid_advance_quantities_are_rejected(): void
@@ -415,8 +429,8 @@ class DoctrineWorkflowTest extends TestCase
         $this->put(route('manuals.updateOneManual', $manual->id), $payload)->assertRedirect()->assertSessionHasNoErrors();
         $manual = $manual->fresh()->load(ManualWorkflow::RELATIONS);
         $this->assertSame('research', $manual->manualPhase->slug);
-        $this->assertEquals(15, $manual->manualPhaseSuphases->where('manual_phases_id', $manual->manual_phases_id)->count());
-        $this->assertEquals(6.67, $manual->progress());
+        $this->assertEquals(9, $manual->manualPhaseSuphases->where('manual_phases_id', $manual->manual_phases_id)->count());
+        $this->assertEquals(11.11, $manual->progress());
         $this->assertEquals(1, $manual->manualPhaseSuphases->where('manual_phases_id', $manual->manual_phases_id)->where('is_completed', true)->count());
     }
 
@@ -526,8 +540,10 @@ class DoctrineWorkflowTest extends TestCase
             $row->update(['is_completed' => true, 'completation_date' => today()]);
         }
         $manual = $manual->fresh()->load(ManualWorkflow::RELATIONS);
-        $this->activity($manual, ['activity_id' => $rows->last()->catalog_subphases_id])->assertUnprocessable()->assertJsonValidationErrors('committees');
-        $this->assertFalse($rows->last()->fresh()->is_completed);
+        $this->activity($manual, ['activity_id' => $rows->last()->catalog_subphases_id])->assertOk()->assertJsonPath('progress', 100);
+        $this->assertTrue($rows->last()->fresh()->is_completed);
+        $this->patchJson(route('manuals.activity', $manual->id), ['action' => 'advance', 'confirmed' => true, 'version' => 1])
+            ->assertUnprocessable()->assertJsonValidationErrors('committees');
     }
 
     public function test_assignment_search_matches_member_name_surname_identification_and_unit(): void

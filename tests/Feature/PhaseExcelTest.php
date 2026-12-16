@@ -131,7 +131,8 @@ class PhaseExcelTest extends TestCase
         $this->assertStringContainsString('INTEGRANTE LOCAL', $tracking);
         $this->assertStringContainsString($unit->unit_name, html_entity_decode($tracking));
         $this->assertSame(2, substr_count($history, '>TRANSFERIDO</t>'));
-        $this->assertStringContainsString('research.1</t>', $tasks);
+        $this->assertStringContainsString('research.2</t>', $tasks);
+        $this->assertStringNotContainsString('research.1</t>', $tracking);
         $this->assertStringContainsString('Anterior</t>', $tasks);
         $this->assertStringNotContainsString('TRANSFERIDO', $tracking);
         foreach (['Nota externa', 'INTEGRANTE EXTERNO', 'EXCLUIDO', 'experimentation.1'] as $secret) {

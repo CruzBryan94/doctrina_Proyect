@@ -23,9 +23,9 @@
             ['key' => 'process', 'label' => 'En proceso', 'value' => (int) $inProcess, 'color' => '#29445C', 'url' => route('dashboard', array_merge($baseFilters, ['phase' => 'process']))],
             ['key' => 'published', 'label' => 'Publicados', 'value' => (int) $published, 'color' => '#00A7B5', 'url' => route('dashboard', array_merge($baseFilters, ['phase' => 'published']))],
         ],
-        'classification' => collect(App\Models\Manual::CLASSIFICATIONS + ['unknown' => 'Sin información'])->map(fn ($label, $key) => [
+        'classification' => collect(App\Models\Manual::classifications() + ['unknown' => 'Sin información'])->map(fn ($label, $key) => [
             'key' => $key, 'label' => $label, 'value' => (int) ($classificationCounts[$key] ?? 0),
-            'color' => ['generated' => '#29445C', 'update' => '#00A7B5', 'unknown' => '#D8A64B'][$key],
+            'color' => ['generated' => '#29445C', 'update' => '#00A7B5', 'unknown' => '#D8A64B'][$key] ?? '#6F8295',
             'url' => route('dashboard', array_merge($baseFilters, ['classification' => $key])),
         ])->values()->all(),
         'phases' => $phases->map(fn ($phase, $index) => [
@@ -62,7 +62,7 @@
 <div class="panel dashboard-consolidated-panel" id="consolidated-manuals" tabindex="-1"><div class="panel-heading dashboard-consolidated-heading"><h2>Consolidado de manuales</h2><span class="badge-soft">{{ $total }} activos en la selección · {{ now()->format('d/m/Y') }}</span></div>
 <div class="table-responsive"><table class="data-table"><thead><tr><th>Manual / mapa</th><th>Tipo</th><th>Fase</th><th>Actividad pendiente</th><th>Avance de fase</th><th>Tiempo total</th><th>Tiempo en fase</th></tr></thead><tbody>
 @forelse($manuals as $manual)@php($time=$manual->timing())
-<tr><td><div class="manual-title">@can('view',$manual)<a href="{{ route('manuals.show',$manual->id) }}">@include('partials.manual-name')</a>@else@include('partials.manual-name')@endcan</div><span class="manual-meta">{{ $manual->manualType->doctrinalMap->name }} · {{ App\Models\Manual::CLASSIFICATIONS[$manual->classification] ?? 'Sin información de clasificación' }}</span></td><td><span class="type-pill" title="{{ $manual->manualType->type_name }}">{{ $manual->manualType->code }}</span></td><td><span class="badge-soft">{{ $manual->is_published ? 'Publicado' : $manual->manualPhase->phase_name }}</span>@php($substate=$manual->currentSubstate())@if(!$manual->is_published && $substate)<span class="manual-substate substate-{{ $substate['code'] }}">{{ $substate['label'] }}</span>@endif</td><td>{{ $manual->is_published ? 'Publicado' : $manual->currentActivity() }}</td><td>
+<tr><td><div class="manual-title">@can('view',$manual)<a href="{{ route('manuals.show',$manual->id) }}">@include('partials.manual-name')</a>@else@include('partials.manual-name')@endcan</div><span class="manual-meta">{{ $manual->manualType->doctrinalMap->name }} · {{ App\Models\Manual::classifications()[$manual->classification] ?? 'Sin información de clasificación' }}</span></td><td><span class="type-pill" title="{{ $manual->manualType->type_name }}">{{ $manual->manualType->code }}</span></td><td><span class="badge-soft">{{ $manual->is_published ? 'Publicado' : $manual->manualPhase->phase_name }}</span>@php($substate=$manual->currentSubstate())@if(!$manual->is_published && $substate)<span class="manual-substate substate-{{ $substate['code'] }}">{{ $substate['label'] }}</span>@endif</td><td>{{ $manual->is_published ? 'Publicado' : $manual->currentActivity() }}</td><td>
 @php($hasNoPriorTracking=$manual->is_published && $manual->manualPhaseSuphases->isEmpty())
 @if($hasNoPriorTracking)
 <span class="manual-meta">Sin seguimiento previo</span>

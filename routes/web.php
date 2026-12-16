@@ -38,6 +38,7 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureActiveAccount::class, \App
     Route::put('/admin/references/institutional/{doctrinalMap}', [InstitutionalReferenceController::class, 'update'])->whereNumber('doctrinalMap')->middleware('can:users.manage')->name('references.update');
     Route::get('/admin/catalog', [App\Http\Controllers\DoctrineCatalogController::class, 'index'])->name('catalog.index');
     Route::post('/admin/catalog', [App\Http\Controllers\DoctrineCatalogController::class, 'change'])->name('catalog.change');
+    Route::post('/admin/catalog/publication-types', [App\Http\Controllers\DoctrineCatalogController::class, 'publicationType'])->name('catalog.publication-types.change');
     Route::get('/admin/phase-durations', [PhaseDurationController::class, 'index'])->middleware('can:users.manage')->name('phase-durations.index');
     Route::put('/admin/phase-durations/{manualPhase}', [PhaseDurationController::class, 'update'])->whereNumber('manualPhase')->middleware('can:users.manage')->name('phase-durations.update');
     Route::get('/reports/history', [HistoricalDashboardController::class, 'report'])->middleware('can:reports.view')->name('reports.history');

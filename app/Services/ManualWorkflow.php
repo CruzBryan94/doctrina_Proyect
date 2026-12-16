@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class ManualWorkflow
 {
-    public const RELATIONS = ['manualType.doctrinalMap', 'manualPhase', 'manualPhaseSuphases.catalogSubphase.manualPhase', 'manualPhaseSuphases.responsibleUser', 'phaseStates', 'manualCommitteeMembers', 'manualMilitaryUnits'];
+    public const RELATIONS = ['manualType.doctrinalMap', 'manualPhase.catalogSubphases', 'manualPhaseSuphases.catalogSubphase.manualPhase', 'manualPhaseSuphases.responsibleUser', 'phaseStates', 'manualCommitteeMembers', 'manualMilitaryUnits'];
 
     public function configure(Manual $manual, bool $fromEntry = false): void
     {
@@ -27,6 +27,9 @@ class ManualWorkflow
             }
             $limit = $phase->slug === 'research' ? $manual->research_advances : ($phase->slug === 'experimentation' ? $manual->experimentation_advances : 8);
             foreach ($phase->catalogSubphases as $activity) {
+                if (! OperationalCatalog::includes($phase->slug, $activity, $limit)) {
+                    continue;
+                }
                 if ($phase->slug === 'research' && $state->catalog_version < 3 && $activity->activity_key === 'research.validation-meeting.4') {
                     continue;
                 }
@@ -128,7 +131,9 @@ class ManualWorkflow
         }
         $state->update(['started_on' => $date]);
         foreach ($manual->manualPhaseSuphases->where('manual_phases_id', $phase->id) as $activity) {
-            EditionActivity::validate($activity, [], $state->started_on);
+            if ($phase->slug !== 'research') {
+                EditionActivity::validate($activity, [], $state->started_on);
+            }
         }
         if ($phase->slug === 'research') {
             $manual->research_started_on = ! $manual->research_started_on || $date < $manual->research_started_on->toDateString() ? $date : $manual->research_started_on;
@@ -176,21 +181,50 @@ class ManualWorkflow
             if ($data['action'] === 'start') {
                 $before['started_on'] = $manual->currentStart()?->toDateString();
                 $this->setPhaseStart($manual, $data['started_on']);
+            } elseif ($data['action'] === 'plan') {
+                abort_unless($phase->slug === 'research', 422, 'La planificación solo está disponible en Investigación.');
+                $row = $manual->manualPhaseSuphases->firstWhere('catalog_subphases_id', $data['activity_id']);
+                abort_unless($row && $row->manual_phases_id === $phase->id
+                    && OperationalCatalog::includes('research', $row->catalogSubphase, $manual->research_advances),
+                    422, 'Esta actividad no forma parte del seguimiento operativo.');
+                abort_if($row->is_completed, 422, 'Desmarca el cumplimiento antes de cambiar la fecha prevista.');
+                $before['activity'] = $row->only(['catalog_subphases_id', 'due_on']);
+                $row->due_on = $data['due_on'];
+                $row->save();
+                $data['saved_activity'] = $row->fresh()->toArray();
             } elseif ($data['action'] === 'activity') {
                 $row = $manual->manualPhaseSuphases->firstWhere('catalog_subphases_id', $data['activity_id']);
                 abort_unless($row && $row->manual_phases_id === $phase->id, 422, 'Esta actividad no pertenece a la fase actual del manual.');
+                abort_unless(OperationalCatalog::includes($phase->slug, $row->catalogSubphase, match ($phase->slug) {
+                    'research' => $manual->research_advances,
+                    'experimentation' => $manual->experimentation_advances,
+                    default => null,
+                }), 422, 'Esta actividad no forma parte del seguimiento operativo.');
                 $start = $manual->currentStart();
                 if (! $start && ($phase->slug !== 'edition' || (bool) $data['is_completed'])) {
                     throw ValidationException::withMessages(['started_on' => 'Registra primero la fecha de inicio de esta fase.']);
                 }
                 $completed = (bool) $data['is_completed'];
-                $date = $completed ? ($data['completation_date'] ?? null) : null;
+                $date = $completed ? ($phase->slug === 'research'
+                    ? $row->due_on?->toDateString()
+                    : ($data['completation_date'] ?? null)) : null;
+                if ($completed && $phase->slug === 'research' && ! $date) {
+                    throw ValidationException::withMessages(['completation_date' => 'Registra una fecha prevista antes de marcar el cumplimiento.']);
+                }
+                if ($completed && $phase->slug !== 'research' && $date && $date > today()->toDateString()) {
+                    throw ValidationException::withMessages(['completation_date' => 'La fecha de cumplimiento no puede ser futura.']);
+                }
                 if ($completed && (! $date || $date < $start->toDateString())) {
                     throw ValidationException::withMessages(['completation_date' => 'La fecha es obligatoria y debe ser igual o posterior al inicio de la fase.']);
                 }
+                $data['completation_date'] = $date;
                 $before['activity'] = $row->only(['catalog_subphases_id', 'is_completed', 'completation_date', 'follow_up', 'started_on', 'due_on', 'responsible_user_id']);
                 $row->fill(['is_completed' => $completed, 'completation_date' => $date]);
-                EditionActivity::validate($row, $data, $start);
+                if ($phase->slug === 'research') {
+                    abort_if(array_key_exists('follow_up', $data) || array_key_exists('responsible_user_id', $data), 422);
+                } else {
+                    EditionActivity::validate($row, $data, $start);
+                }
                 $row->save();
                 $data['saved_activity'] = $row->fresh()->toArray();
                 $manual->load('manualPhaseSuphases.catalogSubphase');
@@ -241,9 +275,9 @@ class ManualWorkflow
     private function advanceIfComplete(Manual $manual, bool $explicit = false): void
     {
         $phase = $manual->manualPhase;
-        $rows = $manual->manualPhaseSuphases->where('manual_phases_id', $phase->id);
+        $rows = $manual->operationalRows($manual->manualPhaseSuphases->where('manual_phases_id', $phase->id), $phase->slug);
         $expected = $manual->expectedActivities($phase->slug);
-        $complete = $rows->count() === $expected && $expected > 0 && $rows->every(fn ($row) => $row->isWorkflowComplete());
+        $complete = $rows->count() === $expected && $expected > 0 && $rows->every(fn ($row) => $manual->operationalComplete($row, $phase->slug));
         if (! $complete) {
             $manual->is_published = false;
             $manual->published_on = null;
@@ -257,9 +291,11 @@ class ManualWorkflow
             throw ValidationException::withMessages(['started_on' => 'Registra la fecha de inicio.']);
         }
         foreach ($rows as $row) {
-            EditionActivity::validate($row, [], $manual->currentStart());
+            if ($phase->slug !== 'research') {
+                EditionActivity::validate($row, [], $manual->currentStart());
+            }
         }
-        if (in_array($phase->slug, ['research', 'experimentation'], true)) {
+        if (in_array($phase->slug, ['research', 'experimentation'], true) && ($explicit || $phase->slug !== 'research')) {
             $types = $phase->slug === 'research' ? [1, 2] : [3, 4];
             foreach ($types as $type) {
                 if (! $manual->manualCommitteeMembers->contains('committee_type_id', $type)) {

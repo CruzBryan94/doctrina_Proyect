@@ -12,7 +12,10 @@ class Manual extends Model
 {
     use SoftDeletes;
 
-    public const CLASSIFICATIONS = ['generated' => 'Generado', 'update' => 'Actualización'];
+    public static function classifications(): array
+    {
+        return ManualPublicationType::orderBy('id')->pluck('name', 'code')->all();
+    }
 
     protected function manualName(): Attribute
     {
@@ -117,25 +120,53 @@ class Manual extends Model
         $rows = $this->manualPhaseSuphases->where('manual_phases_id', $phaseId ?? $this->manual_phases_id);
         $slug = $phaseId && $phaseId !== $this->manual_phases_id ? ManualPhase::findOrFail($phaseId)->slug : $this->manualPhase->slug;
 
-        return round(100 * $rows->filter(fn ($row) => $row->isWorkflowComplete())->count() / $this->expectedActivities($slug), 2);
+        $rows = $this->operationalRows($rows, $slug);
+
+        return round(100 * $rows->filter(fn ($row) => $this->operationalComplete($row, $slug))->count() / $this->expectedActivities($slug), 2);
+    }
+
+    public function operationalRows($rows, string $slug)
+    {
+        $advances = match ($slug) {
+            'research' => $this->research_advances,
+            'experimentation' => $this->experimentation_advances,
+            default => null,
+        };
+
+        return \App\Services\OperationalCatalog::rows($rows, $slug, $advances);
+    }
+
+    public function operationalComplete(ManualPhaseSuphase $row, string $slug): bool
+    {
+        $start = $slug === 'research' ? $this->phaseStates->firstWhere('manual_phase_id', $row->manual_phases_id)?->started_on : null;
+
+        return \App\Services\OperationalCatalog::completed($row, $slug, $start);
     }
 
     public function expectedActivities(string $slug): int
     {
         $edition = $slug === 'edition' ? $this->manualPhaseSuphases->first(fn ($row) => $row->catalogSubphase->manualPhase->slug === 'edition') : null;
         $legacyEdition = $edition && $this->phaseStates->firstWhere('manual_phase_id', $edition->manual_phases_id)?->catalog_version === 1;
-        $research = $slug === 'research' ? $this->manualPhaseSuphases->first(fn ($row) => $row->catalogSubphase->manualPhase->slug === 'research') : null;
-        $researchVersion = $research ? $this->phaseStates->firstWhere('manual_phase_id', $research->manual_phases_id)?->catalog_version : null;
 
         return match ($slug) {
-            'planning', 'cgft' => 2, 'research' => ($researchVersion >= 3 ? 11 : 10) + $this->research_advances, 'experimentation' => 6 + $this->experimentation_advances, 'edition' => $legacyEdition ? 6 : 3, default => throw new \LogicException('Fase desconocida')
+            'planning', 'cgft' => 2, 'research' => 5 + $this->research_advances, 'experimentation' => 6 + $this->experimentation_advances, 'edition' => $legacyEdition ? 6 : 3, default => throw new \LogicException('Fase desconocida')
         };
     }
 
     public function currentActivity(): string
     {
-        $row = $this->manualPhaseSuphases->where('manual_phases_id', $this->manual_phases_id)
-            ->sortBy(fn ($row) => $row->catalogSubphase->position)->first(fn ($row) => ! $row->isWorkflowComplete());
+        $row = $this->operationalRows($this->manualPhaseSuphases->where('manual_phases_id', $this->manual_phases_id), $this->manualPhase->slug)
+            ->sortBy(fn ($row) => $row->catalogSubphase->position)->first(fn ($row) => ! $this->operationalComplete($row, $this->manualPhase->slug));
+
+        if ($this->manualPhase->slug === 'research') {
+            $rows = $this->operationalRows($this->manualPhaseSuphases->where('manual_phases_id', $this->manual_phases_id), 'research');
+            $pending = \App\Services\OperationalCatalog::columns($this->manualPhase)
+                ->filter(fn ($activity) => \App\Services\OperationalCatalog::includes('research', $activity, $this->research_advances))
+                ->first(fn ($activity) => ! $rows->contains('catalog_subphases_id', $activity->id));
+            if ($pending && (! $row || $pending->position < $row->catalogSubphase->position)) {
+                return $pending->suphase_name;
+            }
+        }
 
         return $row?->catalogSubphase->suphase_name ?? 'Fase completada';
     }

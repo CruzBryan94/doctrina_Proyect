@@ -4,7 +4,7 @@
 <h1>ARTEMIS · Productividad histórica</h1>
 <p>{{ now()->timezone('America/Guayaquil')->format('d/m/Y H:i') }} · America/Guayaquil</p>
 <p><strong>Período:</strong> {{ $period['from'] }} a {{ $period['to'] }}. <strong>Comparación:</strong> {{ $period['previous_from'] }} a {{ $period['previous_to'] }}.</p>
-<p class="muted">Nombre: {{ $filters['q'] ?? 'Todos' }} · Mapa: {{ empty($filters['map']) ? 'Todos' : ($maps->firstWhere('id',(int)$filters['map'])?->name ?? 'Sin coincidencias') }} · Tipo: {{ empty($filters['type']) ? 'Todos' : ($maps->flatMap->manualTypes->firstWhere('id',(int)$filters['type'])?->code ?? 'Sin coincidencias') }} · Clasificación: {{ App\Models\Manual::CLASSIFICATIONS[$filters['classification'] ?? ''] ?? (($filters['classification'] ?? '') === 'unknown' ? 'Sin información' : 'Todas') }}.</p>
+<p class="muted">Nombre: {{ $filters['q'] ?? 'Todos' }} · Mapa: {{ empty($filters['map']) ? 'Todos' : ($maps->firstWhere('id',(int)$filters['map'])?->name ?? 'Sin coincidencias') }} · Tipo: {{ empty($filters['type']) ? 'Todos' : ($maps->flatMap->manualTypes->firstWhere('id',(int)$filters['type'])?->code ?? 'Sin coincidencias') }} · Clasificación: {{ App\Models\Manual::classifications()[$filters['classification'] ?? ''] ?? (($filters['classification'] ?? '') === 'unknown' ? 'Sin información' : 'Todas') }}.</p>
 @include('partials.productivity-coverage')
 <table><thead><tr><th>Indicador</th><th>Período seleccionado</th><th>Año anterior, mismo período</th><th>Diferencia</th></tr></thead><tbody>
 <tr><td>Publicaciones por fecha declarada</td><td>{{ $summary['publications'] }}</td><td>{{ $comparison['publications'] }}</td><td>{{ $summary['publications']-$comparison['publications'] }}</td></tr>
@@ -17,7 +17,7 @@
 <h2>{{ $metric === 'publications' ? 'Publicaciones' : ($metric === 'cgft' ? 'Envíos a CGFT' : 'Permanencia en '.$phases->firstWhere('slug',$selectedPhase)?->phase_name) }} · {{ $manuals->count() }} manuales distintos</h2>
 <table><thead><tr><th>Manual / mapa</th><th>Tipo / clasificación</th><th>{{ $metric === 'publications' ? 'Publicación declarada' : 'Primera entrada acreditada de las visitas coincidentes' }}</th><th>Evidencia</th></tr></thead><tbody>
 @forelse($manuals as $manual)
-<tr><td>@include('partials.manual-name')<div class="muted">{{ $manual->map_name }}</div></td><td>{{ $manual->type_code }} · {{ App\Models\Manual::CLASSIFICATIONS[$manual->classification] ?? 'Sin información' }}</td><td>{{ $manual->effective_on }} {{ $metric === 'publications' && $manual->effective_on > today()->toDateString() ? '· Fecha futura declarada' : '' }}</td><td>{{ $metric === 'publications' ? 'Fecha vigente de publicación' : $manual->matching_visits.' visitas; cuenta una vez' }}</td></tr>
+<tr><td>@include('partials.manual-name')<div class="muted">{{ $manual->map_name }}</div></td><td>{{ $manual->type_code }} · {{ App\Models\Manual::classifications()[$manual->classification] ?? 'Sin información' }}</td><td>{{ $manual->effective_on }} {{ $metric === 'publications' && $manual->effective_on > today()->toDateString() ? '· Fecha futura declarada' : '' }}</td><td>{{ $metric === 'publications' ? 'Fecha vigente de publicación' : $manual->matching_visits.' visitas; cuenta una vez' }}</td></tr>
 @empty
 <tr><td colspan="4">No hay evidencia fechada para esta selección; consultar cobertura.</td></tr>
 @endforelse

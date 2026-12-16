@@ -44,21 +44,26 @@ class ManualController extends Controller
         $query->matchingFilters($request);
         $summaryQuery = (clone $query)->setEagerLoads([])->select(['manuals.id', 'manuals.research_advances', 'manuals.experimentation_advances', 'manuals.is_published'])
             ->withCount([
-                'manualPhaseSuphases as phase_activities' => fn ($q) => $q->where('manual_phases_id', $phase->id),
-                'manualPhaseSuphases as completed_activities' => fn ($q) => $q->where('manual_phases_id', $phase->id)->completedForWorkflow(),
+                'manualPhaseSuphases as phase_activities' => fn ($q) => \App\Services\OperationalCatalog::constrain($q->where('manual_phases_id', $phase->id), $phase->slug, true),
+                'manualPhaseSuphases as completed_activities' => function ($q) use ($phase) {
+                    \App\Services\OperationalCatalog::constrain($q->where('manual_phases_id', $phase->id)->completedForWorkflow(), $phase->slug, true);
+                    if ($phase->slug === 'research') {
+                        \App\Services\OperationalCatalog::validResearchDates($q);
+                    }
+                },
             ])->withMax(['phaseStates as phase_catalog_version' => fn ($q) => $q->where('manual_phase_id', $phase->id)], 'catalog_version')->withExists([
                 'phaseStates as in_development' => fn ($q) => $q->where('manual_phase_id', $phase->id)->where('substate', 'development'),
                 'phaseStates as in_validation' => fn ($q) => $q->where('manual_phase_id', $phase->id)->where('substate', 'validation'),
             ]);
         $expected = match ($phase->slug) {
-            'research' => '(CASE WHEN phase_catalog_version >= 3 THEN 11 ELSE 10 END) + research_advances', 'experimentation' => '6 + experimentation_advances', 'edition' => 'CASE WHEN phase_catalog_version = 1 THEN 6 ELSE 3 END', default => '2',
+            'research' => '5 + research_advances', 'experimentation' => '6 + experimentation_advances', 'edition' => 'CASE WHEN phase_catalog_version = 1 THEN 6 ELSE 3 END', default => '2',
         };
         $summary = DB::query()->fromSub($summaryQuery->toBase(), 'matrix_summary')->selectRaw(
             'COUNT(*) as total, COALESCE(SUM(in_development), 0) as development, COALESCE(SUM(in_validation), 0) as validation, '
             .'COALESCE(SUM(CASE WHEN is_published = 0 AND phase_activities = ('.$expected.') AND completed_activities = ('.$expected.') THEN 1 ELSE 0 END), 0) as ready'
         )->first();
         $manuals = $query->orderBy('manual_name')->paginate(20)->withQueryString();
-        $activities = $phase->catalogSubphases;
+        $activities = \App\Services\OperationalCatalog::columns($phase);
         $maps = DoctrinalMap::with('manualTypes')->get();
         $transferredVisits = app(\App\Services\TransferredPhaseVisits::class)->paginate($phase, $request);
 
@@ -266,8 +271,10 @@ class ManualController extends Controller
             }
             $before = $this->snapshot($manual);
             $workflow->correctDates($manual, $data);
-            foreach (['research' => 'research_advances', 'experimentation' => 'experimentation_advances'] as $slug => $field) {
-                $workflow->resize($manual, $slug, (int) $data[$field]);
+            if (! $manual->is_published) {
+                foreach (['research' => 'research_advances', 'experimentation' => 'experimentation_advances'] as $slug => $field) {
+                    $workflow->resize($manual, $slug, (int) $data[$field]);
+                }
             }
             $manual->fill(collect($data)->only(['manual_name', 'code', 'manual_types_id', 'doctrine_subcategory_id', 'observations', 'classification'])->all());
             $this->syncAssignments($manual, $data);
@@ -295,6 +302,9 @@ class ManualController extends Controller
     private function checkCatalog(array $data): void
     {
         $map = DoctrinalMap::sharedLock()->findOrFail($data['doctrinal_map_id']);
+        if (isset($data['classification']) && ! \App\Models\ManualPublicationType::where('code', $data['classification'])->sharedLock()->first()) {
+            throw ValidationException::withMessages(['classification' => 'La opción de clasificación ya no está disponible. Recarga el formulario.']);
+        }
         if (! $map->manualTypes()->whereKey($data['manual_types_id'])->sharedLock()->first()) {
             throw ValidationException::withMessages(['manual_types_id' => 'Selecciona un tipo del mapa vigente.']);
         }
@@ -328,13 +338,13 @@ class ManualController extends Controller
     {
         $data = $request->validate([
             'version' => ['required', 'integer', 'min:0'],
-            'action' => ['required', 'in:activity,start,retreat,advance'],
-            'activity_id' => ['required_if:action,activity', 'integer'],
+            'action' => ['required', 'in:activity,plan,start,retreat,advance'],
+            'activity_id' => ['required_if:action,activity,plan', 'integer'],
             'is_completed' => ['required_if:action,activity', 'boolean'],
-            'completation_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'completation_date' => ['nullable', 'date_format:Y-m-d'],
             'started_on' => ['required_if:action,start', 'nullable', 'date_format:Y-m-d'],
             'follow_up' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'due_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'due_on' => ['present_if:action,plan', 'nullable', 'date_format:Y-m-d'],
             'responsible_user_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
             'reason' => ['nullable', 'string', 'max:255'],
             'confirmed' => ['exclude_unless:action,retreat,advance', 'required', 'accepted'],
@@ -354,6 +364,7 @@ class ManualController extends Controller
                 'follow_up' => $activityState->follow_up, 'started_on' => $activityState->started_on?->toDateString(),
                 'due_on' => $activityState->due_on?->toDateString(), 'responsible_user_id' => $activityState->responsible_user_id,
                 'deadline_status' => $activityState->deadlineStatus(),
+                'schedule' => $manual->manualPhase->slug === 'research' ? \App\Services\ResearchSchedule::status($activityState) : null,
             ] : null,
             'can_access' => $canAccess,
             'url' => $canAccess ? route('manuals.index', ['phase' => $manual->manualPhase->slug, 'published' => $manual->is_published ? 1 : 0]) : route('dashboard'),

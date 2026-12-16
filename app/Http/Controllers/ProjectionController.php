@@ -19,7 +19,7 @@ class ProjectionController extends Controller
         $filters = $request->validate([
             'category' => ['nullable', 'integer'], 'subcategory' => ['nullable', 'integer'],
             'q' => ['nullable', 'string', 'max:250'], 'map' => ['nullable', 'integer'],
-            'type' => ['nullable', 'integer'], 'classification' => ['nullable', 'in:generated,update,unknown'],
+            'type' => ['nullable', 'integer'], 'classification' => ['nullable', \Illuminate\Validation\Rule::in(array_merge(array_keys(\App\Models\Manual::classifications()), ['unknown']))],
             'phase' => ['nullable', 'in:planning,research,experimentation,edition,cgft,published,process'],
             'year' => ['nullable', 'integer', 'between:2000,2200'], 'start_month' => ['nullable', 'integer', 'between:1,12'],
             'months' => ['nullable', 'integer', 'between:1,60'],
@@ -74,7 +74,7 @@ class ProjectionController extends Controller
                 $maps->flatMap->manualTypes->firstWhere('id', $request->integer('type'))?->code,
                 $categories->firstWhere('id', $request->integer('category'))?->name,
                 $categories->flatMap->subcategories->firstWhere('id', $request->integer('subcategory'))?->name,
-                (Manual::CLASSIFICATIONS + ['unknown' => 'Sin información'])[$filters['classification'] ?? ''] ?? null,
+                (Manual::classifications() + ['unknown' => 'Sin información'])[$filters['classification'] ?? ''] ?? null,
                 ($filters['phase'] ?? '') === 'published' ? 'Publicados' : $phases->firstWhere('slug', $filters['phase'] ?? '')?->phase_name,
             ], fn ($label) => $label !== null && $label !== '');
 

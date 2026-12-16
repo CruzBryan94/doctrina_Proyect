@@ -164,9 +164,21 @@ class AdvancedManualEntryTest extends TestCase
         $this->assertDatabaseCount('manuals', 2);
         $this->assertSame('generated', $previous->fresh()->classification);
         $this->assertTrue($previous->fresh()->is_published);
-        $this->get(route('manuals.editOneManual', $previous->id))->assertOk()->assertDontSee('name="published_on"', false);
-        unset($payload['entry_phase'], $payload['published_on'], $payload['publication_order_number'], $payload['publication_order_date']);
+        $this->get(route('manuals.editOneManual', $previous->id))->assertOk()
+            ->assertDontSee('name="published_on"', false)
+            ->assertDontSee('name="research_advances"', false)
+            ->assertDontSee('name="experimentation_advances"', false);
+        unset($payload['entry_phase'], $payload['published_on'], $payload['publication_order_number'], $payload['publication_order_date'],
+            $payload['research_advances'], $payload['experimentation_advances']);
+        $payload['code'] = 'MCE 2-00.04.03';
+        $payload['observations'] = 'Datos verificados por Publicaciones.';
         $this->put(route('manuals.updateOneManual', $previous->id), $payload + ['version' => 0])->assertRedirect()->assertSessionHasNoErrors();
+        $edited = $previous->fresh();
+        $this->assertSame($payload['code'], $edited->code);
+        $this->assertSame($payload['observations'], $edited->observations);
+        $this->assertEquals($previous->publicationRecord(), $edited->publicationRecord());
+        $this->assertDatabaseCount('manual_phase_suphases', 0);
+        $this->assertDatabaseCount('manual_phase_states', 0);
         $this->putJson(route('manuals.updateOneManual', $previous->id), $payload + ['version' => 0])->assertConflict();
     }
 

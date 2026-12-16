@@ -26,7 +26,7 @@
 @endforeach
 </select></div>
 <div><label for="history-classification">Clasificación</label><select class="form-select" id="history-classification" name="classification"><option value="">Todas las clasificaciones</option>
-@foreach(App\Models\Manual::CLASSIFICATIONS + ['unknown'=>'Sin información'] as $value=>$label)
+@foreach(App\Models\Manual::classifications() + ['unknown'=>'Sin información'] as $value=>$label)
 <option value="{{ $value }}" @selected(request('classification')===$value)>{{ $label }}</option>
 @endforeach
 </select></div>
@@ -58,7 +58,7 @@
 <div class="panel"><div class="panel-heading"><h2>{{ $metric === 'publications' ? 'Publicaciones' : ($metric === 'cgft' ? 'Envíos a CGFT' : 'Permanencia en '.$phases->firstWhere('slug',$selectedPhase)?->phase_name) }}</h2><span class="badge-soft">{{ $manuals->total() }} manuales distintos</span></div>
 <div class="table-responsive"><table class="data-table"><thead><tr><th>Manual / mapa</th><th>Tipo / clasificación</th><th>{{ $metric === 'publications' ? 'Publicación declarada' : 'Primera entrada acreditada de las visitas coincidentes' }}</th><th>Evidencia en el período</th></tr></thead><tbody>
 @forelse($manuals as $manual)
-<tr><td><a href="{{ route('manuals.show',$manual->manual_id) }}"><strong>@include('partials.manual-name')</strong></a><div class="manual-meta">{{ $manual->map_name }}</div></td><td>{{ $manual->type_code }} · {{ App\Models\Manual::CLASSIFICATIONS[$manual->classification] ?? 'Sin información' }}</td><td>{{ $manual->effective_on }} {{ $metric === 'publications' && $manual->effective_on > today()->toDateString() ? '· Fecha futura declarada' : '' }}</td><td>{{ $metric === 'publications' ? 'Fecha vigente de publicación' : $manual->matching_visits.' visitas acreditadas; cuenta una vez' }}</td></tr>
+<tr><td><a href="{{ route('manuals.show',$manual->manual_id) }}"><strong>@include('partials.manual-name')</strong></a><div class="manual-meta">{{ $manual->map_name }}</div></td><td>{{ $manual->type_code }} · {{ App\Models\Manual::classifications()[$manual->classification] ?? 'Sin información' }}</td><td>{{ $manual->effective_on }} {{ $metric === 'publications' && $manual->effective_on > today()->toDateString() ? '· Fecha futura declarada' : '' }}</td><td>{{ $metric === 'publications' ? 'Fecha vigente de publicación' : $manual->matching_visits.' visitas acreditadas; cuenta una vez' }}</td></tr>
 @empty
 <tr><td colspan="4" class="empty-state">No hay evidencia fechada para esta selección. Consulta la cobertura antes de interpretar el cero.</td></tr>
 @endforelse

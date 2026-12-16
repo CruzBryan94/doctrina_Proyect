@@ -23,7 +23,7 @@
             <dt class="col-sm-3">Tipo</dt><dd class="col-sm-9">{{ $manual->manualType?->code ?? 'Sin información' }} · {{ $manual->manualType?->type_name ?? '' }}</dd>
             <dt class="col-sm-3">Categoría</dt><dd class="col-sm-9">{{ $manual->subcategory?->category?->name ?? 'Sin asignar' }}</dd>
             <dt class="col-sm-3">Subcategoría</dt><dd class="col-sm-9">{{ $manual->subcategory?->name ?? 'Sin asignar' }}</dd>
-            <dt class="col-sm-3">Clasificación</dt><dd class="col-sm-9">{{ App\Models\Manual::CLASSIFICATIONS[$manual->classification] ?? 'Sin clasificar (antecedente desconocido)' }}</dd>
+            <dt class="col-sm-3">Clasificación</dt><dd class="col-sm-9">{{ App\Models\Manual::classifications()[$manual->classification] ?? 'Sin clasificar (antecedente desconocido)' }}</dd>
             <dt class="col-sm-3">Código</dt><dd class="col-sm-9">{{ $manual->code ?: 'Sin información' }}</dd>
             <dt class="col-sm-3">Fase actual</dt><dd class="col-sm-9">{{ $manual->is_published ? 'Publicado' : $manual->manualPhase->phase_name }} @if (!$manual->is_published && $manual->currentSubstate()) · {{ $manual->currentSubstate()['label'] }} @endif</dd>
             <dt class="col-sm-3">Actividad actual</dt><dd class="col-sm-9">{{ $manual->is_published ? 'Proceso publicado' : ($manual->manualPhaseSuphases->where('manual_phases_id', $manual->manual_phases_id)->isNotEmpty() ? $manual->currentActivity() : 'Sin seguimiento acreditado') }}</dd>
@@ -54,7 +54,7 @@
                         <thead><tr><th scope="col">Actividad</th><th scope="col">Estado</th><th scope="col">Cumplimiento</th><th scope="col">Datos de Edición</th></tr></thead>
                         <tbody>@foreach ($detail['activities'] as $activity)
                             <tr><td>{{ $activity->catalogSubphase?->suphase_name ?? 'Actividad sin plantilla disponible' }}</td>
-                                <td>{{ $detail['future'] ? 'Prevista' : ($activity->isWorkflowComplete() ? 'Cumplida' : ($activity->is_completed ? 'Cumplimiento con datos incompletos' : 'Pendiente')) }} @if ($activity->deadlineStatus()) · {{ $activity->deadlineStatus() }} @endif</td>
+                                <td>{{ $detail['future'] ? 'Prevista' : ($manual->operationalComplete($activity, $detail['phase']->slug) ? 'Cumplida' : ($activity->is_completed ? 'Cumplimiento con datos incompletos' : 'Pendiente')) }} @if ($activity->deadlineStatus()) · {{ $activity->deadlineStatus() }} @endif</td>
                                 <td>{{ $activity->completation_date?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                 <td>@if ($detail['phase']->slug === 'edition')
                                     @if ($activity->follow_up)<div class="text-break">{{ $activity->follow_up }}</div>@endif
@@ -66,6 +66,13 @@
                             </tr>
                         @endforeach</tbody>
                     </table></div>
+                @endif
+                @if ($detail['historical']->isNotEmpty())
+                    <details><summary>Evidencia histórica de esta fase</summary>
+                        <ul>@foreach ($detail['historical'] as $activity)
+                            <li>{{ $activity->catalogSubphase?->suphase_name }} · {{ $activity->completation_date?->format('d/m/Y') ?? 'Sin fecha' }}</li>
+                        @endforeach</ul>
+                    </details>
                 @endif
             </details>
         @endforeach

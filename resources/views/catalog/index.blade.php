@@ -94,6 +94,8 @@
     @endforelse
 </details>
 
+@include('catalog.publication-types')
+
 <dialog id="catalog-editor" aria-labelledby="catalog-title">
     <form id="catalog-form">
         <h2 id="catalog-title"></h2>

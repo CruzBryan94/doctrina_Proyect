@@ -24,6 +24,8 @@ final class PhaseWorkbook
 
     private int $maxAdvances;
 
+    private Collection $activities;
+
     private array $columns = [];
 
     private array $letters = [];
@@ -32,6 +34,7 @@ final class PhaseWorkbook
     {
         $this->letters = [];
         $this->phase = $phase;
+        $this->activities = OperationalCatalog::columns($phase);
         $this->months = app(PhaseDurationService::class)->forPhase($phase);
         $this->maxAdvances = (int) $phase->catalogSubphases->max('advance_number');
         $types = match ($phase->slug) {
@@ -73,7 +76,7 @@ final class PhaseWorkbook
         if ($this->maxAdvances) {
             $this->columns['advances'] = ['N.º de avances', 15, 'number'];
         }
-        foreach ($this->phase->catalogSubphases as $task) {
+        foreach ($this->activities as $task) {
             $key = $task->activity_key;
             foreach (EditionActivity::fields($key) as $field) {
                 $this->columns[$key.'.'.$field] = match ($field) {
@@ -122,7 +125,7 @@ final class PhaseWorkbook
             'category' => $manual->subcategory?->category?->name, 'subcategory' => $manual->subcategory?->name,
             'doctrine_subcategory_id' => $manual->doctrine_subcategory_id,
             'code' => $manual->code, 'map' => $manual->manualType->doctrinalMap->name, 'type' => $manual->manualType->type_name,
-            'classification' => Manual::CLASSIFICATIONS[$manual->classification] ?? null,
+            'classification' => Manual::classifications()[$manual->classification] ?? null,
             'observations' => $manual->observations, 'note' => $this->notes[$manual->id] ?? null,
         ];
         foreach ($manual->manualPhaseSuphases as $row) {
@@ -149,7 +152,7 @@ final class PhaseWorkbook
         $fixed = 0;
         $boundary = ManualPhaseState::VALIDATION_BOUNDARIES[$this->phase->slug] ?? null;
         $stage = '"En curso"';
-        foreach ($this->phase->catalogSubphases as $task) {
+        foreach ($this->activities as $task) {
             $key = $task->activity_key;
             $date = $this->letters[$key].$r;
             $tests = ["ISNUMBER($date)", "$date>=D$r", "$date<=TODAY()"];
@@ -220,7 +223,7 @@ final class PhaseWorkbook
         if ($this->phase->slug !== 'planning') {
             $options .= $condition("D4:D$last", 'AND(A4<>"",ISNUMBER(D4),TODAY()>EDATE(D4,'.$this->months.'))');
         }
-        foreach ($this->phase->catalogSubphases as $task) {
+        foreach ($this->activities as $task) {
             $col = $this->letters[$task->activity_key];
             if ($task->advance_number) {
                 $options .= $condition($col.'4:'.$col.$last, '$E4<'.$task->advance_number, 1);
@@ -286,8 +289,11 @@ final class PhaseWorkbook
         $transferred = $visits->pluck('manual_id')->flip();
         foreach ($manuals as $id => $manual) {
             $tasks = $manual->legacyActivities;
+            $tasks = $tasks->merge($manual->manualPhaseSuphases->filter(
+                fn ($row) => ! OperationalCatalog::includes($this->phase->slug, $row->catalogSubphase)
+            ));
             if ($transferred->has($id)) {
-                $tasks = $tasks->merge($manual->manualPhaseSuphases);
+                $tasks = $tasks->merge($manual->manualPhaseSuphases)->unique('id');
             }
             foreach ($tasks->sortBy('catalogSubphase.position') as $task) {
                 $rows .= ExcelBook::row(++$r, [

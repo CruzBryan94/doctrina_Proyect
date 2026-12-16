@@ -9,7 +9,37 @@
         dateTimers.delete(cell);
     };
     const editionValues = cell => Object.fromEntries([...cell.querySelectorAll('.edition-field')].map(input => [input.dataset.field, input.value || null]));
-    const cellDirty = cell => cell.querySelector('.completion-toggle').checked !== (cell.dataset.saved === '1') || (cell.querySelector('.completion-toggle').checked && cell.querySelector('.completion-date').value !== cell.dataset.date) || (cell.classList.contains('edition-cell') && JSON.stringify(editionValues(cell)) !== cell.dataset.fields);
+    const cellDirty = cell => (cell.querySelector('.planned-date') && cell.querySelector('.planned-date').value !== (cell.dataset.due || '')) || cell.querySelector('.completion-toggle').checked !== (cell.dataset.saved === '1') || (cell.querySelector('.completion-toggle').checked && cell.querySelector('.completion-date') && cell.querySelector('.completion-date').value !== cell.dataset.date) || (cell.classList.contains('edition-cell') && JSON.stringify(editionValues(cell)) !== cell.dataset.fields);
+    const ecuadorDate = (offset = 0) => {
+        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone:'America/Guayaquil', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date()).map(p => [p.type, p.value]));
+        const day = new Date(parts.year + '-' + parts.month + '-' + parts.day + 'T12:00:00Z');
+        day.setUTCDate(day.getUTCDate() + offset);
+        return day.toISOString().slice(0, 10);
+    };
+    const refreshSchedules = () => {
+        const today = ecuadorDate(), tomorrow = ecuadorDate(1);
+        table.querySelectorAll('tr[data-manual]').forEach(row => {
+            let alert = false;
+            row.querySelectorAll('.matrix-cell:has(.planned-date)').forEach(cell => {
+                const due = cell.dataset.due, completed = cell.dataset.saved === '1';
+                const level = completed || !due ? '' : due < today ? 'late' : due <= tomorrow ? 'soon' : '';
+                const label = completed ? 'Cumplida' : !due ? 'Sin programar' : due < today ? 'Vencida' : due === today ? 'Vence hoy' : due === tomorrow ? 'Vence mañana' : 'Programada';
+                const status = cell.querySelector('.schedule-state');
+                status.textContent = label;
+                status.classList.toggle('soon', level === 'soon');
+                status.classList.toggle('late', level === 'late');
+                alert ||= !!level;
+                cell.querySelector('.clear-plan').disabled = cell.querySelector('.planned-date').disabled || !due;
+            });
+            if (table.dataset.phase === 'research') row.querySelector('.sticky-name').classList.toggle('schedule-alert', alert);
+        });
+    };
+    if (table.dataset.phase === 'research') {
+        refreshSchedules();
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshSchedules(); });
+        window.addEventListener('focus', refreshSchedules);
+        setInterval(refreshSchedules, 60000);
+    }
     const startDirty = row => {
         const start = row.querySelector('.phase-start');
         return start && (start.value !== start.defaultValue || !start.validity.valid);
@@ -57,11 +87,19 @@
     };
     const showCell = (cell, completed, date, label) => {
         cell.querySelector('.completion-toggle').checked = completed;
+        const planned = cell.querySelector('.planned-date');
+        if (planned) {
+            planned.disabled = completed || planned.dataset.editable !== '1';
+            window.ArtemisDates.sync(planned);
+        }
         const input = cell.querySelector('.completion-date');
-        input.value = date || ''; input.disabled = !completed;
-        window.ArtemisDates.sync(input);
+        if (input) {
+            input.value = date || ''; input.disabled = !completed;
+            window.ArtemisDates.sync(input);
+        }
         cell.classList.toggle('done', completed);
         cell.querySelector('.cell-state').textContent = label;
+        if (planned) refreshSchedules();
     };
     const save = (row, payload, cell = null) => {
         row.dataset.queued = Number(row.dataset.queued || 0) + 1;
@@ -104,8 +142,17 @@
                 if (deleteVersion) deleteVersion.value = data.version;
                 updateSummary(row, data);
                 if (cell) {
-                    cell.dataset.saved = payload.is_completed ? '1' : '0';
-                    cell.dataset.date = payload.is_completed ? payload.completation_date : '';
+                    if (payload.action === 'plan') {
+                        cell.dataset.due = data.activity_state?.due_on || '';
+                        if ((cell.dataset.revision || '0') === revision) {
+                            const planned = cell.querySelector('.planned-date');
+                            planned.value = cell.dataset.due;
+                            window.ArtemisDates.sync(planned);
+                        }
+                    } else {
+                        cell.dataset.saved = payload.is_completed ? '1' : '0';
+                        cell.dataset.date = payload.is_completed ? (data.activity_state?.completation_date || '') : '';
+                    }
                     if (cell.classList.contains('edition-cell')) {
                         const saved = data.activity_state;
                         if ((cell.dataset.revision || '0') === revision) cell.querySelectorAll('.edition-field').forEach(input => {
@@ -115,8 +162,9 @@
                         cell.dataset.fields = JSON.stringify(Object.fromEntries([...cell.querySelectorAll('.edition-field')].map(input => [input.dataset.field, saved?.[input.dataset.field] == null ? null : String(saved[input.dataset.field])])));
                         cell.querySelector('.deadline-state').textContent = saved?.deadline_status || '';
                     }
-                    if ((cell.dataset.revision || '0') === revision) showCell(cell, !!payload.is_completed, cell.dataset.date, 'Guardado');
-                    else cell.querySelector('.cell-state').textContent = 'Sin guardar';
+                    if (payload.action !== 'plan' && (cell.dataset.revision || '0') === revision) showCell(cell, !!payload.is_completed, cell.dataset.date, 'Guardado');
+                    else if ((cell.dataset.revision || '0') !== revision) cell.querySelector('.cell-state').textContent = 'Sin guardar';
+                    if (cell.querySelector('.planned-date')) refreshSchedules();
                     cell.querySelector('.retry-save')?.remove();
                 }
                 const oldPhase = table.dataset.phase;
@@ -152,7 +200,12 @@
                 const message = error.name === 'AbortError' ? 'La conexión tardó demasiado. Recarga para comprobar si se guardó antes de reintentar.' : error.message;
                 if (cell && (cell.dataset.revision || '0') === revision) {
                     cell.classList.add('error');
-                    showCell(cell, cell.dataset.saved === '1', cell.dataset.date, 'No guardado');
+                    if (payload.action === 'plan') {
+                        const planned = cell.querySelector('.planned-date');
+                        planned.value = cell.dataset.due || '';
+                        window.ArtemisDates.sync(planned);
+                    } else showCell(cell, cell.dataset.saved === '1', cell.dataset.date, 'No guardado');
+                    cell.querySelector('.cell-state').textContent = 'No guardado';
                     if (!row.dataset.conflict && !cell.querySelector('.retry-save')) {
                         const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'btn btn-sm btn-link retry-save'; retry.textContent = 'Reintentar';
                         retry.addEventListener('click', () => { retry.remove(); save(row, payload, cell); }); cell.append(retry);
@@ -176,7 +229,7 @@
             return;
         }
         const cell = event.target.closest('.matrix-cell');
-        if (!cell || !event.target.matches('.edition-field,.completion-date,.completion-toggle')) return;
+        if (!cell || !event.target.matches('.edition-field,.completion-date,.completion-toggle,.planned-date')) return;
         cancelDateSave(cell);
         cell.querySelector('.retry-save')?.remove();
         cell.dataset.revision = Number(cell.dataset.revision || 0) + 1;
@@ -199,6 +252,28 @@
         const checkbox = cell.querySelector('.completion-toggle');
         const date = cell.querySelector('.completion-date');
         if (checkbox.disabled) return;
+        if (cell.querySelector('.planned-date')) {
+            const start = row.querySelector('.phase-start');
+            if (checkbox.checked && (!start.value || startDirty(row))) {
+                checkbox.checked = false;
+                notice('Guarda primero el inicio de fase.', true);
+                window.ArtemisDates.focus(start);
+                refreshAdvance(row);
+                return;
+            }
+            if (checkbox.checked && (!cell.dataset.due || cell.dataset.due < start.value)) {
+                checkbox.checked = false;
+                notice('Guarda una fecha prevista igual o posterior al inicio de fase antes de marcar el cumplimiento.', true);
+                window.ArtemisDates.focus(cell.querySelector('.planned-date'));
+                refreshAdvance(row);
+                return;
+            }
+            const payload = {action:'activity', activity_id:Number(cell.dataset.activity), is_completed:checkbox.checked};
+            const pending = pendingActivities.get(cell);
+            if (cellDirty(cell) && (!pending || pending.payload !== JSON.stringify(payload))) save(row, payload, cell);
+            else refreshAdvance(row);
+            return;
+        }
         if (target === checkbox) {
             if (checkbox.checked) {
                 const start = row.querySelector('.phase-start');
@@ -236,12 +311,24 @@
     };
     table.addEventListener('change', event => {
         const cell = event.target.closest('.matrix-cell');
+        if (cell && event.target.matches('.planned-date')) {
+            if (event.target.validity.valid) save(cell.closest('tr'), {action:'plan', activity_id:Number(cell.dataset.activity), due_on:event.target.value || null}, cell);
+            return;
+        }
         if (!cell || !event.target.matches('.edition-field,.completion-date,.completion-toggle')) return;
         saveActivity(cell, event.target);
     });
     table.addEventListener('click', async event => {
         const row = event.target.closest('tr[data-manual]');
         if (!row) return;
+        if (event.target.closest('.clear-plan')) {
+            const cell = event.target.closest('.matrix-cell'), planned = cell.querySelector('.planned-date');
+            planned.value = '';
+            window.ArtemisDates.sync(planned);
+            cell.dataset.revision = Number(cell.dataset.revision || 0) + 1;
+            save(row, {action:'plan', activity_id:Number(cell.dataset.activity), due_on:null}, cell);
+            return;
+        }
         if (event.target.closest('.save-start')) {
             const date = row.querySelector('.phase-start');
             if (!date.value || !date.checkValidity()) { notice('Registra una fecha de inicio válida.', true); return; }

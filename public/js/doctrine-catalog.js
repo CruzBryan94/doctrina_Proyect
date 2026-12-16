@@ -10,6 +10,23 @@
     let change;
     let busy = false;
 
+    document.querySelectorAll('[data-publication-delete]').forEach(deleteForm => {
+        deleteForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = deleteForm.querySelector('[type=submit]');
+            if (button.disabled) return;
+            button.disabled = true;
+            try {
+                if (await window.ArtemisAlerts.confirm('Se eliminará «' + deleteForm.dataset.publicationDelete + '» del catálogo de manual publicado.', 'Eliminar opción', 'Eliminar')) {
+                    HTMLFormElement.prototype.submit.call(deleteForm);
+                    return;
+                }
+            } finally {
+                button.disabled = false;
+            }
+        });
+    });
+
     function visible(name, show) {
         field(name).disabled = !show;
         field(name).parentElement.hidden = !show;

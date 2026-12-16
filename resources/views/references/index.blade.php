@@ -20,7 +20,7 @@
         <div class="table-responsive"><table class="data-table"><thead><tr><th>Origen</th><th>Clasificación</th><th>Cantidad</th></tr></thead><tbody>
         @forelse($breakdowns[$map->id] as $row)
             <tr><td>{{ $row->is_published ? 'Publicado' : $row->phase_name }}</td>
-                <td>{{ \App\Models\Manual::CLASSIFICATIONS[$row->classification] ?? 'Sin clasificar' }}</td><td>{{ $row->total }}</td></tr>
+                <td>{{ \App\Models\Manual::classifications()[$row->classification] ?? 'Sin clasificar' }}</td><td>{{ $row->total }}</td></tr>
         @empty<tr><td colspan="3">No hay manuales activos en este mapa.</td></tr>@endforelse
         </tbody></table></div>
         <p class="mt-2"><a href="{{ route('dashboard', ['map' => $map->id]) }}">Ver registros de origen en el dashboard</a></p>
