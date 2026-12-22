@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 final class DoctrinalMapReport
 {
+    public const ACCENTS = ['#dc2626', '#4d7c0f', '#1d4ed8', '#ca8a04', '#64748b', '#0f766e'];
+
     private const PHASES = [
         'planning' => ['planning', 'Planificación', 'Planificación'],
         'research' => ['in_progress', 'Investigación', 'Inv'],

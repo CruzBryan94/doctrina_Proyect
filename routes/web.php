@@ -49,6 +49,10 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureActiveAccount::class, \App
     Route::get('/manuals', [ManualController::class, 'index'])->name('manuals.index');
     Route::get('/doctrinal-maps/{map:code}', [App\Http\Controllers\DoctrinalMapController::class, 'show'])
         ->where('map', 'army|publications')->middleware('can:viewAny,App\Models\Manual')->name('doctrinal-maps.show');
+    Route::get('/doctrinal-maps/{map:code}/pdf', [App\Http\Controllers\DoctrinalMapController::class, 'pdf'])
+        ->where('map', 'army|publications')->middleware('can:viewAny,App\Models\Manual')->name('doctrinal-maps.pdf');
+    Route::get('/doctrinal-maps/{map:code}/xlsx', [App\Http\Controllers\DoctrinalMapController::class, 'xlsx'])
+        ->where('map', 'army|publications')->middleware('can:viewAny,App\Models\Manual')->name('doctrinal-maps.xlsx');
     Route::get('/manuals/excel/{phase:slug}', App\Http\Controllers\PhaseExcelController::class)->name('manuals.excel');
     Route::get('/manuals/deleted', [ManualDeletionController::class, 'index'])->name('manuals.deleted');
     Route::post('/manuals/{id}/delete', [ManualDeletionController::class, 'destroy'])->name('manuals.delete');

@@ -49,16 +49,21 @@ final class ExcelBook
         return $xml.'</row>';
     }
 
-    public function sheet(string $name, array $widths, string $rows, string $options = '', bool $freeze = true): void
+    public function sheet(string $name, array $widths, string $rows, string $options = '', bool $freeze = true, ?array $freezePane = null, ?array $print = null): void
     {
         $cols = '';
         foreach (array_values($widths) as $i => $width) {
             $n = $i + 1;
             $cols .= '<col min="'.$n.'" max="'.$n.'" width="'.abs($width).'" customWidth="1" hidden="'.(int) ($width < 0).'"/>';
         }
-        $pane = $freeze ? '<pane xSplit="1" ySplit="3" topLeftCell="B4" activePane="bottomRight" state="frozen"/>' : '';
-        $this->sheets[$name] = '<worksheet xmlns="'.self::MAIN.'"><sheetViews><sheetView showGridLines="0" workbookViewId="0">'
-            .$pane.'</sheetView></sheetViews><cols>'.$cols.'</cols><sheetData>'.$rows.'</sheetData>'.$options.'</worksheet>';
+        [$x, $y] = $freezePane ?? [1, 3];
+        $activePane = $x && $y ? 'bottomRight' : ($y ? 'bottomLeft' : 'topRight');
+        $pane = $freeze ? '<pane xSplit="'.(int) $x.'" ySplit="'.(int) $y.'" topLeftCell="'.self::column($x + 1).($y + 1).'" activePane="'.$activePane.'" state="frozen"/>' : '';
+        $sheetPr = $print ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : '';
+        $printXml = $print ? '<printOptions horizontalCentered="1"/><pageMargins left="0.25" right="0.25" top="0.35" bottom="0.35" header="0.15" footer="0.15"/>'
+            .'<pageSetup paperSize="8" orientation="landscape" fitToWidth="1" fitToHeight="1"/>' : '';
+        $this->sheets[$name] = '<worksheet xmlns="'.self::MAIN.'">'.$sheetPr.'<sheetViews><sheetView showGridLines="0" workbookViewId="0">'
+            .$pane.'</sheetView></sheetViews><cols>'.$cols.'</cols><sheetData>'.$rows.'</sheetData>'.$options.$printXml.'</worksheet>';
     }
 
     public function save(string $file): void

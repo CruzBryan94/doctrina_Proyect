@@ -6,7 +6,7 @@
 @endpush
 @section('content')
 @php
-    $accents = ['#dc2626', '#4d7c0f', '#1d4ed8', '#ca8a04', '#64748b', '#0f766e'];
+    $accents = \App\Services\DoctrinalMapReport::ACCENTS;
     $columns = [];
     foreach ($report['groups'] as $groupIndex => $group) {
         foreach ($group['rows'] as $rowIndex => $row) {
