@@ -7,21 +7,22 @@ use App\Models\Manual;
 use App\Services\DoctrinalMapReport;
 use App\Services\DoctrinalMapPdfPages;
 use App\Services\DoctrinalMapWorkbook;
+use App\Services\ManualCoverStorage;
 use Illuminate\Support\Facades\Gate;
 
 class DoctrinalMapController extends Controller
 {
-    public function show(DoctrinalMap $map, DoctrinalMapReport $report)
+    public function show(DoctrinalMap $map, DoctrinalMapReport $report, ManualCoverStorage $covers)
     {
         Gate::authorize('viewAny', Manual::class);
 
-        return view('doctrinal-maps.show', ['report' => $report->build($map)]);
+        return view('doctrinal-maps.show', ['report' => $covers->prepareReport($report->build($map))]);
     }
 
-    public function pdf(DoctrinalMap $map, DoctrinalMapReport $report, DoctrinalMapPdfPages $pagination)
+    public function pdf(DoctrinalMap $map, DoctrinalMapReport $report, DoctrinalMapPdfPages $pagination, ManualCoverStorage $covers)
     {
         Gate::authorize('viewAny', Manual::class);
-        $data = $report->build($map);
+        $data = $covers->prepareReport($report->build($map), true);
         $pdf = $pagination->render($data);
         $dompdf = $pdf->getDomPDF();
         $width = $dompdf->getCanvas()->get_width();

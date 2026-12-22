@@ -70,6 +70,8 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureActiveAccount::class, \App
     Route::get('/manuals/{manualId}/phases/{phaseId}/note', [ManualPhaseNoteController::class, 'show'])->whereNumber(['manualId', 'phaseId'])->name('manuals.phase-notes.show');
     Route::patch('/manuals/{manualId}/phases/{phaseId}/note', [ManualPhaseNoteController::class, 'update'])->whereNumber(['manualId', 'phaseId'])->name('manuals.phase-notes.update');
     Route::get('/manuals/{id}', [ManualDossierController::class, 'show'])->name('manuals.show');
+    Route::post('/manuals/{id}/cover', [App\Http\Controllers\ManualCoverController::class, 'store'])->name('manuals.cover.store');
+    Route::get('/manuals/{id}/cover', [App\Http\Controllers\ManualCoverController::class, 'show'])->name('manuals.cover.show');
 
     Route::middleware('can:users.manage')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');

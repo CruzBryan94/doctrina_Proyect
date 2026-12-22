@@ -59,7 +59,7 @@ final class DoctrinalMapReport
                 ->whereHas('manualType', fn ($query) => $query->where('doctrinal_map_id', $map->id))
                 ->with('manualPhase:id,slug')
                 ->get(['manuals.id', 'manuals.manual_name', 'manuals.code', 'manuals.manual_types_id',
-                    'manuals.doctrine_subcategory_id', 'manuals.manual_phases_id', 'manuals.is_published']);
+                    'manuals.doctrine_subcategory_id', 'manuals.manual_phases_id', 'manuals.is_published', 'manuals.cover_path']);
 
             foreach ($manuals as $manual) {
                 $phase = $manual->is_published
@@ -67,7 +67,8 @@ final class DoctrinalMapReport
                     : (self::PHASES[$manual->manualPhase?->slug] ?? ['unknown', 'Fase sin registrar', 'Fase sin registrar']);
                 [$status, $label, $abbr] = $phase;
                 $item = ['id' => $manual->id, 'name' => $manual->manual_name, 'code' => $manual->code,
-                    'statusKey' => $status, 'phaseLabel' => $label, 'phaseAbbr' => $abbr, 'coverUrl' => null];
+                    'statusKey' => $status, 'phaseLabel' => $label, 'phaseAbbr' => $abbr,
+                    'coverPath' => $manual->is_published ? $manual->cover_path : null, 'coverUrl' => null];
                 $typeId = $manual->manual_types_id;
                 $location = $locations[$manual->doctrine_subcategory_id] ?? null;
                 if ($location === null || isset($reservedTypes[$typeId])) {

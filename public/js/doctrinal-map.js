@@ -11,7 +11,6 @@
     const pills = [...document.querySelectorAll('.map-pill')];
     const search = document.getElementById('map-search');
     const unclassified = document.getElementById('map-unclassified');
-    const density = document.getElementById('map-density');
     const count = document.getElementById('map-visible-count');
     const viewer = document.getElementById('map-viewer');
     const fullscreen = document.getElementById('map-fullscreen');
@@ -108,11 +107,5 @@
         onlyUnclassified = !onlyUnclassified;
         filter();
         if (onlyUnclassified) scroll.querySelector('[data-unclassified-heading]')?.scrollIntoView({block:'nearest', inline:'end'});
-    });
-    density.addEventListener('click', () => {
-        const compact = scroll.classList.toggle('map-compact');
-        density.setAttribute('aria-pressed', String(compact));
-        density.querySelector('span').textContent = compact ? 'Densidad: Compacta' : 'Densidad: Estándar';
-        scheduleFit();
     });
 })();

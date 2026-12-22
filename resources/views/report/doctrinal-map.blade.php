@@ -16,6 +16,8 @@ th, td { border:0.8pt solid #cbd5e1; padding:8pt; vertical-align:top; color:#000
 .type-name { font-size:13pt; margin-top:4pt; }
 .card { border:1pt solid #cbd5e1; border-left:3pt solid #94a3b8; padding:8pt; margin:0 0 6pt; color:#000; }
 .card strong { font-size:14pt; }
+.cover-wrap { margin:0 0 6pt; line-height:0; }
+.cover { display:block; margin:0 auto; }
 .published { background:#e7f3ea; border-left-color:#16a34a; }
 .planning { background:#eef0f3; border-left-color:#64748b; }
 .in_progress { background:#fff2c2; border-left-color:#d97706; }
@@ -51,7 +53,10 @@ th, td { border:0.8pt solid #cbd5e1; padding:8pt; vertical-align:top; color:#000
                     <td>
                         @foreach($cell as $manual)
                             <div class="card {{ $manual['statusKey'] }}">
-                                <strong>{{ $manual['name'] }}</strong>
+                                @if (!empty($manual['coverFile']))
+                                    <div class="cover-wrap"><img class="cover" src="{{ $manual['coverFile'] }}" style="width:{{ $manual['coverWidth'] }}pt;max-width:100%;height:auto;max-height:330pt" alt=""></div>
+                                @endif
+                                <div class="card-title"><strong>{{ $manual['name'] }}</strong></div>
                                 <div class="code">{{ trim($manual['code'] ?? '') !== '' ? $manual['code'] : 'Sin código' }} · {{ $manual['phaseAbbr'] }}</div>
                             </div>
                         @endforeach

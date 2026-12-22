@@ -7,11 +7,12 @@ use App\Models\Manual;
 use App\Models\ManualPhase;
 use App\Models\ManualPhaseVisit;
 use App\Services\ManualDossier;
+use App\Services\ManualCoverStorage;
 use Illuminate\Support\Facades\Schema;
 
 class ManualDossierController extends Controller
 {
-    public function show(int $id, ManualDossier $dossier)
+    public function show(int $id, ManualDossier $dossier, ManualCoverStorage $covers)
     {
         $manual = Manual::with('manualPhase')->findOrFail($id);
         $this->authorize('view', $manual);
@@ -35,6 +36,8 @@ class ManualDossierController extends Controller
         $visits = $visitsAvailable ? ManualPhaseVisit::where('manual_id', $manual->id)->with('phase')
             ->orderBy('entered_recorded_at')->orderBy('id')->paginate(15, ['*'], 'visits_page')->withQueryString() : null;
 
-        return view('manuals.show', compact('manual', 'phaseDetails', 'committeeTypes', 'events', 'visits', 'visitsAvailable'));
+        $coverAvailable = $manual->is_active && $manual->is_published && $covers->resolve($manual->id, $manual->cover_path) !== null;
+
+        return view('manuals.show', compact('manual', 'phaseDetails', 'committeeTypes', 'events', 'visits', 'visitsAvailable', 'coverAvailable'));
     }
 }

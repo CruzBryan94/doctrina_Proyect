@@ -49,14 +49,29 @@ final class DoctrinalMapPdfPages
             $rowHeight = 36 + 18 * $this->lines($type['name'], $typeWidth - 30, $metrics, $font, 13);
             foreach ($columns as $column) {
                 $cell = $column['cells'][$type['id']];
-                $cells[] = $cell;
                 $height = 16;
-                foreach ($cell as $manual) {
+                foreach ($cell as &$manual) {
                     $code = trim($manual['code'] ?? '') !== '' ? $manual['code'] : 'Sin código';
                     $titleLines = $this->lines($manual['name'], $columnWidth - 40, $metrics, $bold, 14);
                     $codeLines = $this->lines($code.' · '.$manual['phaseAbbr'], $columnWidth - 40, $metrics, $font, 11);
                     $height += $titleLines * 19 + $codeLines * 15 + 30;
+                    if (! empty($manual['coverFile'])) {
+                        $size = @getimagesize($manual['coverFile']);
+                        if ($size && $size[0] > 0 && $size[1] > 0) {
+                            // Match the HTML card's available width and proportional height limit.
+                            $maxWidth = $columnWidth - 38;
+                            $maxHeight = $maxWidth * 320 / 161;
+                            $scale = min($maxWidth / $size[0], $maxHeight / $size[1]);
+                            $manual['coverWidth'] = round($size[0] * $scale, 2);
+                            $manual['coverHeight'] = round($size[1] * $scale, 2);
+                            $height += $manual['coverHeight'] + 6;
+                        } else {
+                            $manual['coverFile'] = null;
+                        }
+                    }
                 }
+                unset($manual);
+                $cells[] = $cell;
                 $rowHeight = max($rowHeight, $height);
             }
             $rows[] = ['type' => $type, 'cells' => $cells];

@@ -9,6 +9,7 @@ use Illuminate\Support\Collection;
 class ManualDossier
 {
     public const EVENT_LABELS = [
+        'cover_uploaded' => 'Portada cargada', 'cover_replaced' => 'Portada reemplazada',
         'catalog_changed' => 'Cambio en el catálogo doctrinario',
         'created' => 'Incorporación', 'edited' => 'Datos generales y participantes', 'publication_recorded' => 'Datos de publicación',
         'activity' => 'Seguimiento de actividad', 'plan' => 'Fecha prevista de actividad', 'start' => 'Inicio de fase',
@@ -18,6 +19,7 @@ class ManualDossier
     ];
 
     public const EVENT_FIELDS = [
+        'cover' => 'Portada',
         'catalog_name' => 'Elemento del catálogo', 'type_label' => 'Tipo',
         'category_label' => 'Categoría', 'subcategory_label' => 'Subcategoría',
         'manual_name' => 'Nombre', 'classification' => 'Clasificación', 'code' => 'Código',

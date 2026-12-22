@@ -20,8 +20,6 @@
 <section class="map-heading">
     <div><div class="map-kicker">Mapas doctrinarios</div><h1>{{ $report['map']['name'] }}</h1></div>
     <div class="map-actions">
-        <button class="map-button" type="button" disabled title="La carga de portadas se habilitará en la fase 2"><i class="far fa-image" aria-hidden="true"></i> Portadas (Fase 2)</button>
-        <button class="map-button" type="button" id="map-density" aria-pressed="false"><i class="fas fa-stream" aria-hidden="true"></i> <span>Densidad: Estándar</span></button>
         <button class="map-button" type="button" id="map-fullscreen" aria-pressed="false"><i class="fas fa-expand" aria-hidden="true"></i> <span>Pantalla completa</span></button>
         <button class="map-button" type="button" id="map-fit" aria-pressed="false"><i class="fas fa-compress-arrows-alt" aria-hidden="true"></i> <span>Ajustar al mapa</span></button>
         <span class="map-action-divider" aria-hidden="true"></span>
@@ -89,6 +87,9 @@
                         <div class="map-cards">
                             @foreach($column['data']['cells'][$type['id']] as $manual)
                                 <article class="map-card map-status-{{ $manual['statusKey'] }}" data-manual-id="{{ $manual['id'] }}" data-status="{{ $manual['statusKey'] }}" data-unclassified="{{ $report['groups'][$column['group']]['id'] === null ? '1' : '0' }}">
+                                    @if (!empty($manual['coverUrl']))
+                                        <img class="map-cover" src="{{ $manual['coverUrl'] }}" loading="lazy" alt="">
+                                    @endif
                                     <a class="map-card-name" href="{{ route('manuals.show', $manual['id']) }}">{{ $manual['name'] }}</a>
                                     <div class="map-card-footer">
                                         <span class="map-card-code {{ trim($manual['code'] ?? '') === '' ? 'map-no-code' : '' }}">{{ trim($manual['code'] ?? '') !== '' ? $manual['code'] : 'Sin código' }}</span>

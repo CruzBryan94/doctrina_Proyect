@@ -12,6 +12,30 @@
     </div>
 </div>
 @php($publication=$manual->publicationRecord())
+@if ($manual->is_active && $manual->is_published)
+<section class="panel" aria-labelledby="cover-heading">
+    <div class="panel-heading"><h2 id="cover-heading">Portada</h2></div>
+    <div class="panel-body">
+        @if (session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
+        @if ($coverAvailable)
+            <img src="{{ route('manuals.cover.show', $manual->id, false) }}" alt="Portada del manual" style="max-width:180px;max-height:240px;object-fit:contain;display:block;margin-bottom:12px">
+        @else
+            <p>Sin portada registrada.</p>
+        @endif
+        @can('updateMetadata', $manual)
+            <form method="POST" action="{{ route('manuals.cover.store', $manual->id) }}" enctype="multipart/form-data">
+                @csrf
+                <input type="hidden" name="version" value="{{ $manual->lock_version }}">
+                <label for="manual-cover" class="form-label">Imagen JPG o PNG, hasta 4 MiB y 3000 × 3000 píxeles</label>
+                <input id="manual-cover" class="form-control mb-2" type="file" name="cover" accept="image/jpeg,image/png" required>
+                @error('cover')<div class="text-danger" role="alert">{{ $message }}</div>@enderror
+                @error('version')<div class="text-danger" role="alert">{{ $message }}</div>@enderror
+                <button class="btn btn-primary" type="submit">{{ $coverAvailable ? 'Reemplazar portada' : 'Cargar portada' }}</button>
+            </form>
+        @endcan
+    </div>
+</section>
+@endif
 <section class="panel" aria-labelledby="publication-heading"><div class="panel-heading"><h2 id="publication-heading">Datos de publicación</h2></div><div class="panel-body"><dl class="row mb-0"><dt class="col-sm-3">Fecha de publicación</dt><dd class="col-sm-9">{{ $manual->published_on?->format('d/m/Y') ?? 'Sin registrar' }}</dd><dt class="col-sm-3">Número de orden general</dt><dd class="col-sm-9">{{ $publication['order_number'] ?? 'Sin registrar' }}</dd><dt class="col-sm-3">Fecha de la orden</dt><dd class="col-sm-9">{{ !empty($publication['order_date']) ? \Carbon\Carbon::parse($publication['order_date'])->format('d/m/Y') : 'Sin registrar' }}</dd></dl></div></section>
 <nav class="phase-tabs" aria-label="Secciones de la ficha"><a href="#general">Datos generales</a><a href="#seguimiento">Proceso y actividades</a><a href="#participantes">Participantes</a><a href="#permanencias">Permanencias</a><a href="#historial">Historial</a></nav>
 <section class="panel" id="general" aria-labelledby="general-heading">
