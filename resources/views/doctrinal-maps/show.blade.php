@@ -10,12 +10,11 @@
     $columns = [];
     foreach ($report['groups'] as $groupIndex => $group) {
         foreach ($group['rows'] as $rowIndex => $row) {
-            $largest = max(array_merge([0], array_map('count', $row['cells'])));
             $columns[] = ['group' => $groupIndex, 'row' => $rowIndex, 'data' => $row,
-                'width' => $largest > 1 ? 410 : 235];
+                'width' => 204];
         }
     }
-    $matrixWidth = 208 + array_sum(array_column($columns, 'width'));
+    $matrixWidth = array_sum(array_column($columns, 'width'));
 @endphp
 <div id="map-viewer">
 <section class="map-heading">
@@ -61,7 +60,7 @@
     </div>
 </div>
 <div class="map-scroll" tabindex="0" role="region" aria-label="Matriz de {{ $report['map']['name'] }}">
-    <table class="map-matrix" style="width:calc(var(--map-type-width) + {{ $matrixWidth - 208 }}px)">
+    <table class="map-matrix" style="width:calc(var(--map-type-width) + {{ $matrixWidth }}px)">
         <colgroup><col style="width:var(--map-type-width)">
             @foreach($columns as $column)<col style="width:{{ $column['width'] }}px">@endforeach
         </colgroup>
@@ -87,7 +86,7 @@
                 </th>
                 @foreach($columns as $columnIndex => $column)
                     <td class="map-cell" headers="map-type-{{ $type['id'] }} map-group-{{ $column['group'] }} map-column-{{ $columnIndex }}">
-                        <div class="map-cards {{ count($column['data']['cells'][$type['id']]) > 1 && $column['width'] > 235 ? 'map-cards-paired' : '' }}">
+                        <div class="map-cards">
                             @foreach($column['data']['cells'][$type['id']] as $manual)
                                 <article class="map-card map-status-{{ $manual['statusKey'] }}" data-manual-id="{{ $manual['id'] }}" data-status="{{ $manual['statusKey'] }}" data-unclassified="{{ $report['groups'][$column['group']]['id'] === null ? '1' : '0' }}">
                                     <a class="map-card-name" href="{{ route('manuals.show', $manual['id']) }}">{{ $manual['name'] }}</a>
