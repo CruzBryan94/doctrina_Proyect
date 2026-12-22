@@ -82,6 +82,15 @@
     });
 
     backdrop.addEventListener('click', () => setMobileOpen(false, true));
+    sidebar.querySelectorAll('.map-nav-group summary').forEach(summary => {
+        summary.addEventListener('click', event => {
+            if (!mobileViewport.matches && body.classList.contains('app-sidebar-collapsed')) {
+                event.preventDefault();
+                toggle.click();
+                summary.parentElement.open = true;
+            }
+        });
+    });
     sidebar.querySelectorAll('nav a').forEach((link) => {
         link.addEventListener('click', () => {
             if (mobileViewport.matches) setMobileOpen(false);

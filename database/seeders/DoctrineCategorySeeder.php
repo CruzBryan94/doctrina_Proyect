@@ -3,6 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\DoctrinalMap;
+use App\Models\DoctrineCategory;
+use App\Models\DoctrineSubcategory;
 use Illuminate\Database\Seeder;
 
 class DoctrineCategorySeeder extends Seeder
@@ -39,9 +41,9 @@ class DoctrineCategorySeeder extends Seeder
     {
         foreach (DoctrinalMap::where('catalog_revision', 0)->get() as $map) {
             foreach (self::GROUPS[$map->code] ?? [] as $name => $children) {
-                $category = $map->categories()->firstOrCreate(['name' => $name]);
+                $category = DoctrineCategory::firstOrCreate(['doctrinal_map_id' => $map->id, 'name' => $name]);
                 foreach ($children as $child) {
-                    $category->subcategories()->firstOrCreate(['name' => $child]);
+                    DoctrineSubcategory::firstOrCreate(['doctrine_category_id' => $category->id, 'name' => $child]);
                 }
             }
         }

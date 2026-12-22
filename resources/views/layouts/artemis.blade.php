@@ -19,6 +19,21 @@
         @can('dashboard.view')<a @if(request()->routeIs('dashboard.history')) class="active" aria-current="page" @endif href="{{ route('dashboard.history') }}" aria-label="Productividad histórica" title="Productividad histórica"><i class="fas fa-history" aria-hidden="true"></i><span class="app-nav-label">Productividad histórica</span></a>@endcan
         @can('dashboard.view')<a @if(request()->routeIs('dashboard.schedule')) class="active" aria-current="page" @endif href="{{ route('dashboard.schedule') }}" aria-label="Cronograma" title="Cronograma"><i class="fas fa-calendar-alt" aria-hidden="true"></i><span class="app-nav-label">Cronograma</span></a>@endcan
         @can('viewAny', App\Models\Manual::class)<a @if(request()->routeIs('manuals.*')) class="active" aria-current="page" @endif href="{{ route('manuals.index') }}" aria-label="Matriz de manuales" title="Matriz de manuales"><i class="fas fa-th" aria-hidden="true"></i><span class="app-nav-label">Matriz de manuales</span></a>@endcan
+        @can('viewAny', App\Models\Manual::class)
+            @if($navigationMaps->isNotEmpty())
+                <details class="map-nav-group" @if(request()->routeIs('doctrinal-maps.*')) open @endif>
+                    <summary title="Mapas doctrinarios"><i class="fas fa-map" aria-hidden="true"></i><span class="app-nav-label">Mapas doctrinarios</span></summary>
+                    <div class="map-nav-links">
+                        @foreach($navigationMaps as $navigationMap)
+                            @php($activeMap = request()->routeIs('doctrinal-maps.*') && request()->route('map')?->id === $navigationMap->id)
+                            <a href="{{ route('doctrinal-maps.show', $navigationMap->code) }}" @if($activeMap) class="active" aria-current="page" @endif title="{{ $navigationMap->name }}">
+                                <span class="app-nav-label">{{ $navigationMap->name }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </details>
+            @endif
+        @endcan
         @can('users.manage')<div class="nav-caption">ADMINISTRACIÓN</div><a @if(request()->routeIs('users.*')) class="active" aria-current="page" @endif href="{{ route('users.index') }}" aria-label="Usuarios y roles" title="Usuarios y roles"><i class="fas fa-users" aria-hidden="true"></i><span class="app-nav-label">Usuarios y roles</span></a>@endcan
         @if(auth()->user()->is_active && auth()->user()->hasRole('admin'))
             <a @if(request()->routeIs('catalog.*')) class="active" aria-current="page" @endif href="{{ route('catalog.index') }}" aria-label="Catálogo doctrinario" title="Catálogo doctrinario"><i class="fas fa-sitemap" aria-hidden="true"></i><span class="app-nav-label">Catálogo doctrinario</span></a>

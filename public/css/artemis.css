@@ -1000,3 +1000,19 @@ body.artemis-ui .matrix-page .matrix-actions .advance:disabled:active{
 .matrix-page .schedule-state.soon{color:#805500!important;background:#fff0c2;border-radius:4px;padding:3px 6px}
 .matrix-page .schedule-state.late{color:#a31621!important;background:#ffe0e0;border-radius:4px;padding:3px 6px}
 body.artemis-ui .matrix-page .matrix .sticky-name.schedule-alert{background:#ffd9ce}
+
+body.artemis-ui .map-nav-group summary {
+    display:flex; align-items:center; gap:12px; padding:13px 12px;
+    color:#e7edf3; cursor:pointer; list-style:none; border-radius:8px;
+}
+body.artemis-ui .map-nav-group summary::-webkit-details-marker { display:none; }
+body.artemis-ui .map-nav-group summary:hover { background:#29445c; }
+body.artemis-ui .map-nav-group summary i { width:18px; text-align:center; }
+body.artemis-ui .map-nav-group summary:focus-visible { outline:2px solid #65d5dc; }
+body.artemis-ui .map-nav-links { padding-left:16px; }
+body.artemis-ui .map-nav-links a { font-size:12px; }
+body.artemis-ui.app-sidebar-collapsed .map-nav-group summary { justify-content:center; padding:13px 4px; }
+body.artemis-ui.app-sidebar-collapsed .map-nav-links { display:none; }
+@media(max-width:700px) {
+    body.artemis-ui .map-nav-group summary { padding:12px; }
+}

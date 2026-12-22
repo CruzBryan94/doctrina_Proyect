@@ -41,6 +41,56 @@ final class DoctrineCatalog
         }
     }
 
+    public function reorder(array $data, int $actor): array
+    {
+        return DB::transaction(function () use ($data, $actor) {
+            $maps = DoctrinalMap::orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $map = $maps->get($data['map_id']);
+            abort_unless($map, 404);
+            abort_if((int) $map->catalog_revision !== (int) $data['revision'], 409, 'El catálogo cambió. Recarga para revisar la versión actual.');
+            $map->load(['manualTypes', 'categories.subcategories']);
+            $kind = $data['kind'];
+            if ($kind === 'subcategory') {
+                $parent = $map->categories->find($data['parent_id']);
+                abort_unless($parent, 422, 'El grupo no pertenece al mapa.');
+                $this->reject(self::reserved($parent->name), 'El respaldo está protegido.');
+                $siblings = $parent->subcategories;
+            } else {
+                abort_unless((int) $data['parent_id'] === (int) $map->id, 422, 'El grupo no pertenece al mapa.');
+                $siblings = $kind === 'type' ? $map->manualTypes : $map->categories;
+            }
+            $current = array_map('intval', $siblings->modelKeys());
+            $previous = array_map('intval', $data['previous_ids']);
+            $ordered = array_map('intval', $data['ordered_ids']);
+            abort_if($current !== $previous, 409, 'La lista cambió. Recarga el catálogo.');
+            $sorted = $ordered;
+            $expected = $current;
+            sort($sorted);
+            sort($expected);
+            abort_unless($sorted === $expected, 422, 'El orden debe contener todos los elementos del grupo.');
+            $field = $kind === 'type' ? 'type_name' : 'name';
+            $reserved = $siblings->filter(fn ($node) => self::reserved($node->$field))->modelKeys();
+            if ($reserved) {
+                abort_unless(array_slice($ordered, -count($reserved)) === array_map('intval', array_values($reserved)), 422, 'El respaldo debe permanecer al final.');
+            }
+            if ($current === $ordered) {
+                return ['saved' => true];
+            }
+            foreach ($ordered as $index => $id) {
+                $node = $siblings->find($id);
+                if (! self::reserved($node->$field)) {
+                    $node->position = ($index + 1) * 10;
+                    $node->save();
+                }
+            }
+
+            return $this->record($map, $actor, 'reorder', [
+                'map' => $map->name, 'kind' => $kind, 'parent_id' => (int) $data['parent_id'],
+                'previous_ids' => $current, 'ordered_ids' => $ordered,
+            ]);
+        }, 3);
+    }
+
     public function apply(array $data, int $actor): array
     {
         return DB::transaction(function () use ($data, $actor) {
@@ -113,6 +163,12 @@ final class DoctrineCatalog
                 $node->code = $code;
             }
             $moving = ! $create && (int) $node->$parentField !== $parentId;
+            if ($create || $moving) {
+                $siblings ??= collect();
+                $lastPosition = $siblings->reject(fn ($s) => self::reserved($s->$field))
+                    ->max(fn ($s) => $s->position ?? $s->id) ?? 0;
+                $node->position = $lastPosition + 10;
+            }
             if ($delete || $moving) {
                 $children = $kind === 'category' ? $node->subcategories : collect();
                 $this->reject($children->contains(fn ($child) => self::reserved($child->name)), 'Esta categoría contiene un respaldo protegido.');

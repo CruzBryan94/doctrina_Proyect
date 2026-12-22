@@ -10,11 +10,11 @@ class DoctrinalMap extends Model
 
     public function categories()
     {
-        return $this->hasMany(DoctrineCategory::class)->orderBy('id');
+        return $this->hasMany(DoctrineCategory::class)->inCatalogOrder();
     }
 
     public function manualTypes()
     {
-        return $this->hasMany(ManualType::class)->orderBy('id');
+        return $this->hasMany(ManualType::class)->inCatalogOrder('type_name');
     }
 }

@@ -74,9 +74,9 @@
         (preparing ? (field('code').disabled ? submit : field('code')) : field('name')).focus();
     }
 
-    async function send(data) {
-        const response = await fetch(tree.dataset.url, {
-            method: 'POST',
+    async function send(data, ordering = false) {
+        const response = await fetch(ordering ? tree.dataset.orderUrl : tree.dataset.url, {
+            method: ordering ? 'PATCH' : 'POST',
             headers: {
                 'Content-Type': 'application/json', 'Accept': 'application/json',
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
@@ -87,6 +87,39 @@
         if (!response.ok) throw new Error(Object.values(result.errors || {}).flat().join(' ') ||
             result.message || 'No se pudo guardar. Recarga el catálogo y vuelve a intentarlo.');
         return result;
+    }
+
+    function reloadCatalog(data) {
+        const opened = [...tree.querySelectorAll('details[open]')].map(group => group.dataset.id);
+        if (data.kind === 'subcategory') opened.push(String(data.parent_id));
+        try {
+            sessionStorage.setItem(storageKey, JSON.stringify(opened));
+        } catch { /* Storage is optional. */ }
+        location.reload();
+    }
+
+    async function reorder(button) {
+        const node = button.closest('[data-kind]').dataset;
+        const siblings = [...tree.querySelectorAll('[data-kind][data-id]')]
+            .map(element => element.dataset)
+            .filter(item => item.kind === node.kind && item.parent === node.parent);
+        const previous = siblings.map(item => item.id);
+        const ordered = [...previous];
+        const index = ordered.indexOf(node.id);
+        const destination = index + Number(button.dataset.order);
+        if (index < 0 || destination < 0 || destination >= ordered.length) return;
+        [ordered[index], ordered[destination]] = [ordered[destination], ordered[index]];
+        const data = {kind: node.kind, map_id: tree.dataset.map, parent_id: node.parent,
+            revision: tree.dataset.revision, previous_ids: previous, ordered_ids: ordered};
+        busy = true;
+        try {
+            await send(data, true);
+            reloadCatalog(data);
+        } catch (exception) {
+            window.ArtemisAlerts.error(exception.message);
+        } finally {
+            busy = false;
+        }
     }
 
     async function save(data) {
@@ -110,12 +143,7 @@
             }
             if (!result.saved) throw new Error('No se confirmó el cambio. Recarga antes de reintentar.');
             dialog.close();
-            try {
-                const opened = [...tree.querySelectorAll('details[open]')].map(group => group.dataset.id);
-                if (data.kind === 'subcategory') opened.push(data.parent_id);
-                sessionStorage.setItem(storageKey, JSON.stringify(opened));
-            } catch { /* Storage is optional. */ }
-            location.reload();
+            reloadCatalog(data);
         } catch (exception) {
             if (dialog.open) error.textContent = exception.message;
             else window.ArtemisAlerts.error(exception.message);
@@ -125,6 +153,12 @@
     }
 
     tree.addEventListener('click', event => {
+        const orderButton = event.target.closest('[data-order]');
+        if (orderButton) {
+            event.preventDefault();
+            if (!busy && !orderButton.disabled) reorder(orderButton);
+            return;
+        }
         const button = event.target.closest('[data-command]');
         if (button && !busy) openEditor(button);
     });

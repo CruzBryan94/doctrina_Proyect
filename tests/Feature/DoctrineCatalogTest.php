@@ -58,6 +58,64 @@ class DoctrineCatalogTest extends TestCase
         ];
     }
 
+    public function test_catalog_order_is_scoped_audited_and_rejects_stale_or_foreign_lists(): void
+    {
+        $this->change(['kind' => 'category', 'action' => 'create', 'parent_id' => $this->map->id, 'name' => 'Orden A'])->assertOk();
+        $this->change(['kind' => 'category', 'action' => 'create', 'parent_id' => $this->map->id, 'name' => 'Orden B'])->assertOk();
+        $map = $this->map->fresh();
+        $ids = $map->categories->modelKeys();
+        $ordered = $ids;
+        [$ordered[0], $ordered[1]] = [$ordered[1], $ordered[0]];
+        $payload = ['kind' => 'category', 'map_id' => $map->id, 'parent_id' => $map->id,
+            'revision' => $map->catalog_revision, 'previous_ids' => $ids, 'ordered_ids' => $ordered];
+        $this->patchJson(route('catalog.order'), $payload)->assertOk()->assertJsonPath('saved', true);
+        $this->assertSame($ordered, $map->fresh()->categories->modelKeys());
+        $this->assertDatabaseHas('doctrine_catalog_events', ['action' => 'reorder', 'user_id' => $this->admin->id]);
+        $this->patchJson(route('catalog.order'), $payload)->assertConflict();
+        $payload['revision'] = $map->fresh()->catalog_revision;
+        $payload['previous_ids'] = $ordered;
+        $payload['ordered_ids'] = array_replace($ordered, [0 => $this->other->categories->first()->id]);
+        $this->patchJson(route('catalog.order'), $payload)->assertUnprocessable();
+        $this->actingAs(User::factory()->create()->assignRole('investigador'));
+        $this->patchJson(route('catalog.order'), $payload)->assertForbidden();
+    }
+
+    public function test_new_nodes_append_and_renames_preserve_position(): void
+    {
+        $this->change(['kind' => 'category', 'action' => 'create', 'parent_id' => $this->map->id, 'name' => 'Orden nuevo'])->assertOk();
+        $category = DoctrineCategory::whereName('Orden nuevo')->firstOrFail();
+        $this->assertNotNull($category->position);
+        $position = $category->position;
+        $this->change(['kind' => 'category', 'action' => 'edit', 'id' => $category->id,
+            'parent_id' => $this->map->id, 'name' => 'Orden renombrado'])->assertOk();
+        $this->assertEquals($position, $category->fresh()->position);
+        $this->assertSame($category->id, $this->map->fresh()->categories
+            ->reject(fn ($node) => DoctrineCatalog::reserved($node->name))->last()->id);
+    }
+
+    public function test_types_and_subcategories_can_be_reordered_with_backup_protected(): void
+    {
+        $this->map->manualTypes()->create(['code' => 'PEND', 'type_name' => 'Por clasificar']);
+        $category = $this->map->categories->first(fn ($node) => $node->subcategories->count() >= 2);
+        $category->subcategories()->create(['name' => 'Por clasificar']);
+        foreach (['type', 'subcategory'] as $kind) {
+            $map = $this->map->fresh();
+            $siblings = $kind === 'type' ? $map->manualTypes : $category->fresh()->subcategories;
+            $ids = $siblings->modelKeys();
+            $ordered = $ids;
+            [$ordered[0], $ordered[1]] = [$ordered[1], $ordered[0]];
+            $payload = ['kind' => $kind, 'map_id' => $map->id,
+                'parent_id' => $kind === 'type' ? $map->id : $category->id,
+                'revision' => $map->catalog_revision, 'previous_ids' => $ids, 'ordered_ids' => $ordered];
+            $bad = $ordered;
+            [$bad[0], $bad[count($bad) - 1]] = [$bad[count($bad) - 1], $bad[0]];
+            $this->patchJson(route('catalog.order'), array_replace($payload, ['ordered_ids' => $bad]))->assertUnprocessable();
+            $this->patchJson(route('catalog.order'), $payload)->assertOk();
+            $actual = $kind === 'type' ? $map->fresh()->manualTypes : $category->fresh()->subcategories;
+            $this->assertSame($ordered, $actual->modelKeys());
+        }
+    }
+
     public function test_tree_and_maintenance_require_an_actual_admin_role(): void
     {
         $this->get(route('catalog.index'))->assertOk()->assertSee('ACCIÓN DECISIVA')->assertSee('MFE');
@@ -70,11 +128,25 @@ class DoctrineCatalogTest extends TestCase
         $this->change([])->assertForbidden();
     }
 
+    public function test_category_order_controls_are_visible_in_the_summary(): void
+    {
+        $category = $this->map->categories->first();
+        $html = $this->get(route('catalog.index'))->assertOk()->getContent();
+        $name = preg_quote(e($category->name), '/');
+        $this->assertMatchesRegularExpression(
+            '/<summary>(?:(?!<\/summary>).)*aria-label="Subir '.$name.'"(?:(?!<\/summary>).)*aria-label="Bajar '.$name.'"(?:(?!<\/summary>).)*<\/summary>/s',
+            $html
+        );
+    }
+
     public function test_assignment_in_every_phase_and_publication_and_no_invented_category(): void
     {
         $data = $this->attributes();
         foreach (['planning', 'research', 'experimentation', 'edition', 'cgft', 'published'] as $phase) {
-            $this->postJson(route('manuals.store'), $data + ['entry_phase' => $phase, 'published_on' => today()->toDateString()])->assertRedirect();
+            $publication = $phase === 'published' ? [
+                'publication_order_number' => 'PRUEBA', 'publication_order_date' => today()->toDateString(),
+            ] : [];
+            $this->postJson(route('manuals.store'), $data + ['entry_phase' => $phase, 'published_on' => today()->toDateString()] + $publication)->assertRedirect();
             $manual = Manual::latest('id')->first();
             $this->assertEquals($data['doctrine_subcategory_id'], $manual->doctrine_subcategory_id);
             $this->get(route('manuals.editOneManual', $manual->id))->assertOk()->assertSee('manual-subcategory');

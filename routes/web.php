@@ -38,6 +38,7 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureActiveAccount::class, \App
     Route::put('/admin/references/institutional/{doctrinalMap}', [InstitutionalReferenceController::class, 'update'])->whereNumber('doctrinalMap')->middleware('can:users.manage')->name('references.update');
     Route::get('/admin/catalog', [App\Http\Controllers\DoctrineCatalogController::class, 'index'])->name('catalog.index');
     Route::post('/admin/catalog', [App\Http\Controllers\DoctrineCatalogController::class, 'change'])->name('catalog.change');
+    Route::patch('/admin/catalog/order', [App\Http\Controllers\DoctrineCatalogController::class, 'order'])->name('catalog.order');
     Route::post('/admin/catalog/publication-types', [App\Http\Controllers\DoctrineCatalogController::class, 'publicationType'])->name('catalog.publication-types.change');
     Route::get('/admin/phase-durations', [PhaseDurationController::class, 'index'])->middleware('can:users.manage')->name('phase-durations.index');
     Route::put('/admin/phase-durations/{manualPhase}', [PhaseDurationController::class, 'update'])->whereNumber('manualPhase')->middleware('can:users.manage')->name('phase-durations.update');
@@ -46,6 +47,8 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureActiveAccount::class, \App
     Route::get('/generatePDFManual', fn () => redirect()->route('reports.manuals'))->middleware('can:reports.view')->name('dashboard.generatePDFManual');
 
     Route::get('/manuals', [ManualController::class, 'index'])->name('manuals.index');
+    Route::get('/doctrinal-maps/{map:code}', [App\Http\Controllers\DoctrinalMapController::class, 'show'])
+        ->where('map', 'army|publications')->middleware('can:viewAny,App\Models\Manual')->name('doctrinal-maps.show');
     Route::get('/manuals/excel/{phase:slug}', App\Http\Controllers\PhaseExcelController::class)->name('manuals.excel');
     Route::get('/manuals/deleted', [ManualDeletionController::class, 'index'])->name('manuals.deleted');
     Route::post('/manuals/{id}/delete', [ManualDeletionController::class, 'destroy'])->name('manuals.delete');

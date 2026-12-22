@@ -17,7 +17,7 @@
         </a>
     @endforeach
 </nav>
-<section class="doctrine-tree" id="catalog-tree" data-map="{{ $map->id }}" data-revision="{{ $map->catalog_revision }}" data-url="{{ route('catalog.change') }}">
+<section class="doctrine-tree" id="catalog-tree" data-map="{{ $map->id }}" data-revision="{{ $map->catalog_revision }}" data-url="{{ route('catalog.change') }}" data-order-url="{{ route('catalog.order') }}">
     <div class="catalog-root" data-kind="map" data-name="{{ $map->name }}">
         <div>
             <h2>{{ $map->name }}</h2>
@@ -35,7 +35,7 @@
                 <div class="catalog-node" data-kind="type" data-id="{{ $type->id }}" data-name="{{ $type->type_name }}" data-code="{{ $type->code }}" data-parent="{{ $map->id }}">
                     <span class="catalog-code">{{ $type->code }}</span>
                     <div class="catalog-label">{{ $type->type_name }}<small>{{ $manualCount($types[$type->id] ?? 0) }}</small></div>
-                    @include('catalog.actions', ['name' => $type->type_name])
+                    @include('catalog.actions', ['name' => $type->type_name, 'siblings' => $map->manualTypes, 'index' => $loop->index, 'nameField' => 'type_name'])
                 </div>
             @empty
                 <p class="p-3">Agrega el primer tipo de este mapa.</p>
@@ -52,18 +52,25 @@
                         <span class="catalog-label">{{ $category->name }}
                             <small>{{ $category->subcategories->count() }} {{ $category->subcategories->count() === 1 ? 'subcategoría' : 'subcategorías' }} · {{ $manualCount($category->subcategories->sum(fn ($s) => $subs[$s->id] ?? 0)) }}</small>
                         </span>
+                        @unless(App\Services\DoctrineCatalog::reserved($category->name))
+                            <span class="catalog-actions-inline">
+                                @include('catalog.order', ['name' => $category->name, 'siblings' => $map->categories, 'index' => $loop->index, 'nameField' => 'name'])
+                            </span>
+                        @endunless
                     </summary>
                     <div class="catalog-toolbar">
                         @unless(App\Services\DoctrineCatalog::reserved($category->name))
                             <button type="button" class="btn btn-sm btn-outline-primary" data-command="create" data-new="subcategory">+ Agregar subcategoría</button>
                         @endunless
-                        @include('catalog.actions', ['name' => $category->name])
+                        @include('catalog.actions', ['name' => $category->name, 'siblings' => $map->categories, 'index' => $loop->index, 'nameField' => 'name', 'hideOrder' => true])
                     </div>
                     <div class="catalog-children">
                         @foreach($category->subcategories as $sub)
                             <div class="catalog-node" data-kind="subcategory" data-id="{{ $sub->id }}" data-name="{{ $sub->name }}" data-parent="{{ $category->id }}">
                                 <div class="catalog-label">{{ $sub->name }}<small>{{ $manualCount($subs[$sub->id] ?? 0) }}</small></div>
-                                @include('catalog.actions', ['name' => $sub->name])
+                                @unless(App\Services\DoctrineCatalog::reserved($category->name))
+                                    @include('catalog.actions', ['name' => $sub->name, 'siblings' => $category->subcategories, 'index' => $loop->index, 'nameField' => 'name'])
+                                @endunless
                             </div>
                         @endforeach
                     </div>
@@ -84,7 +91,7 @@
     @forelse($events as $event)
         @php($detail = json_decode($event->details, true))
         <p><strong>{{ $event->name }}</strong> · {{ $event->created_at }} · {{ $detail['map'] }}<br>
-            {{ ['create'=>'Creación','edit'=>'Edición','delete'=>'Eliminación','prepare'=>'Preparación de respaldo'][$event->action] }}
+            {{ ['create'=>'Creación','edit'=>'Edición','delete'=>'Eliminación','prepare'=>'Preparación de respaldo','reorder'=>'Cambio de orden'][$event->action] ?? $event->action }}
             · {{ $detail['before']['name'] ?? $detail['before']['type_name'] ?? '' }}
             {{ isset($detail['after']) ? ' → '.($detail['after']['name'] ?? $detail['after']['type_name']) : '' }}
             @if(isset($detail['impact'])) · {{ $manualCount($detail['impact']['count']) }} @endif

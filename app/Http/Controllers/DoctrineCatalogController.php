@@ -106,6 +106,25 @@ class DoctrineCatalogController extends Controller
             ->with('publicationTypeStatus', 'Catálogo de manual publicado actualizado.');
     }
 
+    public function order(Request $request, DoctrineCatalog $catalog)
+    {
+        $this->authorizeAdmin($request);
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(['type', 'category', 'subcategory'])],
+            'map_id' => ['required', 'integer', 'min:1'],
+            'parent_id' => ['required', 'integer', 'min:1'],
+            'revision' => ['required', 'integer', 'min:0'],
+            'previous_ids' => ['required', 'array'],
+            'previous_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+            'ordered_ids' => ['required', 'array'],
+            'ordered_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+        ]);
+
+        abort_unless(array_is_list($data['previous_ids']) && array_is_list($data['ordered_ids']), 422, 'El orden debe ser una lista.');
+
+        return response()->json($catalog->reorder($data, $request->user()->id));
+    }
+
     public function change(Request $request, DoctrineCatalog $catalog)
     {
         $this->authorizeAdmin($request);
