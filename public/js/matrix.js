@@ -103,7 +103,7 @@
     };
     const save = (row, payload, cell = null) => {
         row.dataset.queued = Number(row.dataset.queued || 0) + 1;
-        row.querySelector('.advance').disabled = true;
+        refreshAdvance(row);
         const revision = cell?.dataset.revision || '0';
         const pending = cell ? {revision, payload: JSON.stringify(payload)} : null;
         if (cell) pendingActivities.set(cell, pending);
@@ -114,7 +114,7 @@
                 return;
             }
             row.dataset.busy = '1';
-            row.querySelector('.advance').disabled = true;
+            refreshAdvance(row);
             if (cell) { cell.classList.add('saving'); cell.classList.remove('error'); cell.querySelector('.cell-state').textContent = 'Guardando…'; }
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 20000);
